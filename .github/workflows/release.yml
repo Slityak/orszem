@@ -63,7 +63,12 @@ jobs:
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Aláírás a release workflow azonosságával
-        run: cosign sign --yes "${{ steps.meta.outputs.image }}@${{ steps.tag.outputs.digest }}"
+        run: |
+          for i in 1 2 3 4; do
+            cosign sign --yes "${{ steps.meta.outputs.image }}@${{ steps.tag.outputs.digest }}" && exit 0
+            echo "sikertelen (${i}), újra..."; sleep $((i * 10))
+          done
+          exit 1
 
       - name: SBOM a release-hez
         uses: anchore/sbom-action@v0

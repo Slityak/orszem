@@ -234,8 +234,11 @@ jobs:
         env:
           IMAGE_REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
         run: |
-          cosign sign --yes "$IMAGE_REF"
-          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE_REF"
+          # A Sigstore nyilvános szolgáltatás; az átmeneti hálózati hibát újrapróbáljuk.
+          # (Az aláírás a tagfrissítés ELŐTT van: aláíratlan image nem kerülhet a devbe.)
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "sikertelen (${i}), újra..."; sleep $((i * 10)); done; return 1; }
+          retry cosign sign --yes "$IMAGE_REF"
+          retry cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE_REF"
 
       # 6. GitOps: a dev környezet erre a buildre vált. A GITHUB_TOKEN-nel készült push
       #    nem indít újabb workflow-t, így nincs végtelen ciklus; a [skip ci] ezt duplán
