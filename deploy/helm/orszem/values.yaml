@@ -21,6 +21,7 @@ config:
 api:
   replicas: 1
   # A hibás release gyakorlat (docs/runbooks/rollback.md) ezt írja át egy nem létező útvonalra.
+  # Csak a gyakorlat miatt állítható; élesben a /readyz az egyetlen helyes érték (DB + Redis ellenőrzés).
   readinessPath: /readyz
   resources:
     requests: { cpu: 50m, memory: 128Mi }
