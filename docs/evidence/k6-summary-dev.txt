@@ -1,0 +1,12 @@
+k6 terheléses teszt – 2026-12-11T12:56:45Z – cél: orszem-dev (clusteren belülről), 20 VU, 2m
+API: 1 replika, CPU-limit 500m
+
+Őrszem k6 összegzés
+  kérések                      3135
+  kérés/s                      25.4
+  hibaarány                    0.000 %  (küszöb < 0,5 %)
+  p95 válaszidő                1080.1 ms  (küszöb < 300 ms)
+  medián válaszidő             630.0 ms
+  max válaszidő                1877.4 ms
+time="2026-12-11T12:58:58Z" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"
+pod orszem-dev/k6-load terminated (Error)

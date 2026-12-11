@@ -67,5 +67,10 @@ export function handleSummary(data) {
     line('p95 válaszidő', m.http_req_duration.values['p(95)'].toFixed(1) + ' ms  (küszöb < 300 ms)') +
     line('medián válaszidő', m.http_req_duration.values.med.toFixed(1) + ' ms') +
     line('max válaszidő', m.http_req_duration.values.max.toFixed(1) + ' ms');
-  return { stdout: text, [SUMMARY]: JSON.stringify(data, null, 2) };
+  const jsonText = JSON.stringify(data, null, 2);
+  // Clusterben futó k6 pod nem tud fájlt visszaadni: ott a JSON jelölők között a stdout-ra megy.
+  if (SUMMARY === 'stdout-json') {
+    return { stdout: `${text}-----BEGIN K6 JSON-----\n${jsonText}\n-----END K6 JSON-----\n` };
+  }
+  return { stdout: text, [SUMMARY]: jsonText };
 }

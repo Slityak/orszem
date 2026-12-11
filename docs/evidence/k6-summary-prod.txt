@@ -1,0 +1,10 @@
+k6 terheléses teszt – 2026-12-11T12:59:20Z – cél: orszem-prod (clusteren belülről), 20 VU, 2m
+API: 2 replika, CPU-limit 1
+
+Őrszem k6 összegzés
+  kérések                      16070
+  kérés/s                      130.5
+  hibaarány                    0.000 %  (küszöb < 0,5 %)
+  p95 válaszidő                150.0 ms  (küszöb < 300 ms)
+  medián válaszidő             29.5 ms
+  max válaszidő                905.2 ms
