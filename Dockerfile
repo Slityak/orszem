@@ -27,8 +27,13 @@ LABEL org.opencontainers.image.title="orszem" \
       org.opencontainers.image.description="Őrszem – uptime-monitor és riasztó szolgáltatás" \
       org.opencontainers.image.source="${SOURCE}" \
       org.opencontainers.image.version="${VERSION}" \
-      org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.revision="${REVISION}"
+# Az alap-image csak időnként épül újra; a közben megjelent Debian biztonsági frissítéseket
+# itt vesszük fel, különben a Trivy-kapu javítható HIGH/CRITICAL hibákon bukna el
+# (docs/evidence/trivy-before-base-upgrade.txt).
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 10001 orszem \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin orszem
 WORKDIR /app
