@@ -1,24 +1,23 @@
-[2026-12-11T13:48:37Z] szkript: collect-evidence.sh, környezet: orszem-dev
+[2026-12-11T13:55:20Z] szkript: collect-evidence.sh, környezet: orszem-dev
 
 === Node-ok és verziók ===
-NAME                   STATUS   ROLES           AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE                  
-orszem-control-plane   Ready    control-plane   98m   v1.35.0   192.168.128.2   <none>        Debian GNU/Linux 12 (bookw
-orszem-worker          Ready    <none>          98m   v1.35.0   192.168.128.3   <none>        Debian GNU/Linux 12 (bookw
+NAME                   STATUS   ROLES           AGE    VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE                 
+orszem-control-plane   Ready    control-plane   105m   v1.35.0   192.168.128.2   <none>        Debian GNU/Linux 12 (book
+orszem-worker          Ready    <none>          105m   v1.35.0   192.168.128.3   <none>        Debian GNU/Linux 12 (book
 Client Version: v1.35.0
 Kustomize Version: v5.7.1
 Server Version: v1.35.0
 
 === Argo CD alkalmazások ===
 NAME          SYNC     HEALTH    REVISION
-orszem-dev    Synced   Healthy   6707a273737eda76abac572eb3164b3e07fad436
-orszem-prod   Synced   Healthy   6707a273737eda76abac572eb3164b3e07fad436
+orszem-dev    Synced   Healthy   29d3fb0b71071c0b7789282612914bc5ee6885d1
+orszem-prod   Synced   Healthy   29d3fb0b71071c0b7789282612914bc5ee6885d1
 
 a ténylegesen futó image (az api Deployment podsablonjából):
-  orszem-dev   ghcr.io/slityak/orszem:sha-7910f1f
+  orszem-dev   ghcr.io/slityak/orszem:sha-a7d421e
   orszem-prod  ghcr.io/slityak/orszem:v1.0.0
 
 history – orszem-dev (id, időpont, Git-revízió):
-4	2026-12-11T13:06:19Z	141eaca0af6680cbd8164534644337dab2930c39
 5	2026-12-11T13:07:31Z	e60b3c66bda06a9dba530f1b6c66c3947d5b421e
 6	2026-12-11T13:10:13Z	620e8cf1c0fbdc7c5bc524b9589d6cd665570e7c
 7	2026-12-11T13:10:51Z	e60b3c66bda06a9dba530f1b6c66c3947d5b421e
@@ -26,6 +25,7 @@ history – orszem-dev (id, időpont, Git-revízió):
 9	2026-12-11T13:21:54Z	bde243555c739272971e5e9d849aa9a0cc70a1e0
 10	2026-12-11T13:28:22Z	e55580346a24885e4c331ae8a4c6fd96f782f526
 11	2026-12-11T13:46:24Z	6707a273737eda76abac572eb3164b3e07fad436
+12	2026-12-11T13:54:24Z	29d3fb0b71071c0b7789282612914bc5ee6885d1
 
 history – orszem-prod (id, időpont, Git-revízió):
 0	2026-12-11T12:33:48Z	ac370f06d1be28236f3c4b1239cfbc626acab7d8
@@ -34,37 +34,38 @@ history – orszem-prod (id, időpont, Git-revízió):
 
 === orszem-dev: workloadok ===
 NAME                                  READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS     IMAGES                               SELECTOR
-deployment.apps/orszem-api            1/1     1            1           74m   api            ghcr.io/slityak/orszem:sha-7910f1f   app.kubernetes.io/com
-deployment.apps/orszem-demo-target    1/1     1            1           74m   demo-target    ghcr.io/slityak/orszem:sha-7910f1f   app.kubernetes.io/com
-deployment.apps/orszem-redis          1/1     1            1           81m   redis          redis:7-alpine                       app.kubernetes.io/com
-deployment.apps/orszem-scheduler      1/1     1            1           74m   scheduler      ghcr.io/slityak/orszem:sha-7910f1f   app.kubernetes.io/com
-deployment.apps/orszem-webhook-sink   1/1     1            1           74m   webhook-sink   ghcr.io/slityak/orszem:sha-7910f1f   app.kubernetes.io/com
-deployment.apps/orszem-worker         1/1     1            1           74m   worker         ghcr.io/slityak/orszem:sha-7910f1f   app.kubernetes.io/com
+deployment.apps/orszem-api            1/1     1            1           81m   api            ghcr.io/slityak/orszem:sha-a7d421e   app.kubernetes.io/com
+deployment.apps/orszem-demo-target    1/1     1            1           81m   demo-target    ghcr.io/slityak/orszem:sha-a7d421e   app.kubernetes.io/com
+deployment.apps/orszem-redis          1/1     1            1           88m   redis          redis:7-alpine                       app.kubernetes.io/com
+deployment.apps/orszem-scheduler      1/1     1            1           81m   scheduler      ghcr.io/slityak/orszem:sha-a7d421e   app.kubernetes.io/com
+deployment.apps/orszem-webhook-sink   1/1     1            1           81m   webhook-sink   ghcr.io/slityak/orszem:sha-a7d421e   app.kubernetes.io/com
+deployment.apps/orszem-worker         1/1     1            1           81m   worker         ghcr.io/slityak/orszem:sha-a7d421e   app.kubernetes.io/com
 
 NAME                               READY   AGE   CONTAINERS   IMAGES
-statefulset.apps/orszem-postgres   1/1     81m   postgres     postgres:16-alpine
+statefulset.apps/orszem-postgres   1/1     88m   postgres     postgres:16-alpine
 
 NAME                          SCHEDULE    TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE   CONTAINERS   IMAGES               SELECTOR
-cronjob.batch/orszem-backup   0 * * * *   <none>     False     0        48m             74m   pg-dump      postgres:16-alpine   <none>
-NAME                                  READY   STATUS      RESTARTS   AGE
-orszem-api-6f9f746ddd-ktqfp           1/1     Running     0          2m15s
-orszem-backup-29949900-zlt72          0/1     Completed   0          48m
-orszem-demo-target-85654574dc-4v8wx   1/1     Running     0          2m15s
-orszem-migrate-05acadf2-z2p25         0/1     Completed   0          72m
-orszem-migrate-0d6e4079-cxl87         0/1     Completed   0          75m
-orszem-migrate-1a7660c8-8mqfw         0/1     Completed   0          33m
-orszem-migrate-67567e73-n844j         0/1     Completed   0          38m
-orszem-migrate-7c97011b-pjdv6         0/1     Completed   0          20m
-orszem-migrate-c4586911-g7zmb         0/1     Completed   0          27m
-orszem-migrate-e854f8bb-vnzsz         0/1     Completed   0          2m41s
-orszem-postgres-0                     1/1     Running     0          81m
-orszem-redis-9d877df8-hdvcf           1/1     Running     0          81m
-orszem-scheduler-786855c468-tpbzp     1/1     Running     0          2m15s
-orszem-webhook-sink-8b4fd5477-qx249   1/1     Running     0          2m15s
-orszem-worker-959f5d8db-rrtwx         1/1     Running     0          2m15s
+cronjob.batch/orszem-backup   0 * * * *   <none>     False     0        55m             81m   pg-dump      postgres:16-alpine   <none>
+NAME                                   READY   STATUS      RESTARTS   AGE
+orszem-api-6f679b48fc-2psbj            1/1     Running     0          58s
+orszem-backup-29949900-zlt72           0/1     Completed   0          55m
+orszem-demo-target-79649d8489-9wlzd    1/1     Running     0          58s
+orszem-migrate-05acadf2-z2p25          0/1     Completed   0          78m
+orszem-migrate-0d6e4079-cxl87          0/1     Completed   0          81m
+orszem-migrate-1a7660c8-8mqfw          0/1     Completed   0          39m
+orszem-migrate-650cdd9b-fkccc          0/1     Completed   0          84s
+orszem-migrate-67567e73-n844j          0/1     Completed   0          44m
+orszem-migrate-7c97011b-pjdv6          0/1     Completed   0          27m
+orszem-migrate-c4586911-g7zmb          0/1     Completed   0          33m
+orszem-migrate-e854f8bb-vnzsz          0/1     Completed   0          9m24s
+orszem-postgres-0                      1/1     Running     0          88m
+orszem-redis-9d877df8-hdvcf            1/1     Running     0          88m
+orszem-scheduler-675dbbbdcf-jn6kb      1/1     Running     0          58s
+orszem-webhook-sink-74f8f84575-cs6fs   1/1     Running     0          58s
+orszem-worker-6d7696b4b5-rl9cr         1/1     Running     0          58s
 NAME                     STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-data-orszem-postgres-0   Bound    pvc-239727f5-9fb0-43d1-a28b-0826fa65bc63   1Gi        RWO            standard       <unset>                 81m
-orszem-backup            Bound    pvc-49fcc5c8-a22a-4ba0-94e8-883a90eaf88e   1Gi        RWO            standard       <unset>                 81m
+data-orszem-postgres-0   Bound    pvc-239727f5-9fb0-43d1-a28b-0826fa65bc63   1Gi        RWO            standard       <unset>                 88m
+orszem-backup            Bound    pvc-49fcc5c8-a22a-4ba0-94e8-883a90eaf88e   1Gi        RWO            standard       <unset>                 88m
 
 titkok (csak kulcsnév és hossz):
   BOOTSTRAP_API_KEY: 40 karakter
@@ -72,34 +73,34 @@ titkok (csak kulcsnév és hossz):
 
 === orszem-prod: workloadok ===
 NAME                                  READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS     IMAGES                          SELECTOR
-deployment.apps/orszem-api            2/2     2            2           74m   api            ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
-deployment.apps/orszem-demo-target    1/1     1            1           74m   demo-target    ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
-deployment.apps/orszem-redis          1/1     1            1           81m   redis          redis:7-alpine                  app.kubernetes.io/componen
-deployment.apps/orszem-scheduler      1/1     1            1           74m   scheduler      ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
-deployment.apps/orszem-webhook-sink   1/1     1            1           74m   webhook-sink   ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
-deployment.apps/orszem-worker         2/2     2            2           74m   worker         ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
+deployment.apps/orszem-api            2/2     2            2           81m   api            ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
+deployment.apps/orszem-demo-target    1/1     1            1           81m   demo-target    ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
+deployment.apps/orszem-redis          1/1     1            1           88m   redis          redis:7-alpine                  app.kubernetes.io/componen
+deployment.apps/orszem-scheduler      1/1     1            1           81m   scheduler      ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
+deployment.apps/orszem-webhook-sink   1/1     1            1           81m   webhook-sink   ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
+deployment.apps/orszem-worker         2/2     2            2           81m   worker         ghcr.io/slityak/orszem:v1.0.0   app.kubernetes.io/componen
 
 NAME                               READY   AGE   CONTAINERS   IMAGES
-statefulset.apps/orszem-postgres   1/1     81m   postgres     postgres:16-alpine
+statefulset.apps/orszem-postgres   1/1     88m   postgres     postgres:16-alpine
 
 NAME                          SCHEDULE    TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE   CONTAINERS   IMAGES               SELECTOR
-cronjob.batch/orszem-backup   0 3 * * *   <none>     False     0        <none>          74m   pg-dump      postgres:16-alpine   <none>
+cronjob.batch/orszem-backup   0 3 * * *   <none>     False     0        <none>          81m   pg-dump      postgres:16-alpine   <none>
 NAME                                   READY   STATUS      RESTARTS   AGE
-orszem-api-59c4b4f57b-7wffv            1/1     Running     0          5m32s
-orszem-api-59c4b4f57b-vc29s            1/1     Running     0          5m49s
-orszem-demo-target-bc6d74df-drxcz      1/1     Running     0          5m49s
-orszem-migrate-0d6e4079-5794p          0/1     Completed   0          75m
-orszem-migrate-2485f4d5-gb4q8          0/1     Completed   0          6m8s
-orszem-migrate-804154a2-nlj8f          0/1     Completed   0          25m
-orszem-postgres-0                      1/1     Running     0          81m
-orszem-redis-9d877df8-hff2g            1/1     Running     0          81m
-orszem-scheduler-75876699f4-6vl9m      1/1     Running     0          5m49s
-orszem-webhook-sink-6bd755ccf5-w8pzw   1/1     Running     0          5m49s
-orszem-worker-668cf9b9f-5qsj4          1/1     Running     0          5m49s
-orszem-worker-668cf9b9f-svxwf          1/1     Running     0          5m32s
+orszem-api-59c4b4f57b-7wffv            1/1     Running     0          12m
+orszem-api-59c4b4f57b-vc29s            1/1     Running     0          12m
+orszem-demo-target-bc6d74df-drxcz      1/1     Running     0          12m
+orszem-migrate-0d6e4079-5794p          0/1     Completed   0          81m
+orszem-migrate-2485f4d5-gb4q8          0/1     Completed   0          12m
+orszem-migrate-804154a2-nlj8f          0/1     Completed   0          31m
+orszem-postgres-0                      1/1     Running     0          88m
+orszem-redis-9d877df8-hff2g            1/1     Running     0          88m
+orszem-scheduler-75876699f4-6vl9m      1/1     Running     0          12m
+orszem-webhook-sink-6bd755ccf5-w8pzw   1/1     Running     0          12m
+orszem-worker-668cf9b9f-5qsj4          1/1     Running     0          12m
+orszem-worker-668cf9b9f-svxwf          1/1     Running     0          12m
 NAME                     STATUS    VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-data-orszem-postgres-0   Bound     pvc-4d7b1705-9c5e-49d2-86e1-934d0b3a44b8   2Gi        RWO            standard       <unset>                 81m
-orszem-backup            Pending                                                                        standard       <unset>                 81m
+data-orszem-postgres-0   Bound     pvc-4d7b1705-9c5e-49d2-86e1-934d0b3a44b8   2Gi        RWO            standard       <unset>                 88m
+orszem-backup            Pending                                                                        standard       <unset>                 88m
 
 titkok (csak kulcsnév és hossz):
   BOOTSTRAP_API_KEY: 40 karakter
@@ -107,13 +108,13 @@ titkok (csak kulcsnév és hossz):
 
 === Monitoring: ServiceMonitor, PrometheusRule, dashboard ===
 NAMESPACE     NAME                                                                           AGE
-orszem-dev    servicemonitor.monitoring.coreos.com/orszem                                    75m
-orszem-prod   servicemonitor.monitoring.coreos.com/orszem                                    75m
+orszem-dev    servicemonitor.monitoring.coreos.com/orszem                                    81m
+orszem-prod   servicemonitor.monitoring.coreos.com/orszem                                    81m
 NAMESPACE     NAME                                                                                                   AGE
-orszem-dev    prometheusrule.monitoring.coreos.com/orszem                                                            75m
-orszem-prod   prometheusrule.monitoring.coreos.com/orszem                                                            75m
+orszem-dev    prometheusrule.monitoring.coreos.com/orszem                                                            81m
+orszem-prod   prometheusrule.monitoring.coreos.com/orszem                                                            81m
 NAME               DATA   AGE
-orszem-dashboard   1      75m
+orszem-dashboard   1      81m
 
 === Prometheus: scrape-célok (up) ===
   orszem-dev   orszem-api         up=1
@@ -127,10 +128,10 @@ orszem-dashboard   1      75m
 
 === Prometheus: SLI recording rule-ok pillanatnyi értéke ===
   orszem:http_error_ratio:rate1h             orszem-dev   0
-  orszem:http_latency_good_ratio:rate1h      orszem-dev   0.09256351552493838
+  orszem:http_latency_good_ratio:rate1h      orszem-dev   0.10409907623657114
   orszem:http_latency_good_ratio:rate1h      orszem-prod  0.9981071585180054
   orszem:check_fresh_ratio:rate1h            orszem-prod  1
-  orszem:check_fresh_ratio:rate1h            orszem-dev   0.9905856899379781
+  orszem:check_fresh_ratio:rate1h            orszem-dev   1
 
 === Prometheus: riasztási szabályok állapota ===
   OrszemAvailabilityBurnRateFast     inactive
@@ -141,9 +142,9 @@ orszem-dashboard   1      75m
 
 === Egy API-napló minta (JSON, request_id-val) ===
 válasz: 401
-{"method": "GET", "route": "/monitors", "status": 401, "duration_ms": 27.78, "event": "http_request", "request_id": "1dfcaf6b27514370a16f0b58379c1aca", "level": "info", "timestamp": "2026-12-11T13:48:17.798377Z", "service": "api"}
-{"method": "GET", "route": "/monitors", "status": 401, "duration_ms": 1.7, "event": "http_request", "request_id": "c382191ca81947c8855ced8ae9a4ff18", "level": "info", "timestamp": "2026-12-11T13:48:43.198242Z", "service": "api"}
+{"method": "GET", "route": "/monitors", "status": 200, "duration_ms": 13.11, "event": "http_request", "request_id": "319bd06e960e4b4ead79d01f795e02ba", "level": "info", "timestamp": "2026-12-11T13:55:06.937104Z", "service": "api"}
+{"method": "GET", "route": "/monitors", "status": 401, "duration_ms": 1.45, "event": "http_request", "request_id": "04dc1c4c04d943499399979cbc596e30", "level": "info", "timestamp": "2026-12-11T13:55:25.283413Z", "service": "api"}
 
 === Egy worker-napló minta (job_id, monitor_id) ===
-{"ok": true, "status_code": 200, "latency_ms": 29, "error": null, "action": "none", "event": "check_completed", "job_id": "c8ecc5b7-5b50-4a25-a859-c4565d401530", "monitor_id": "67a8607d-7dc5-4e6c-b82a-9e66727a6f59", "level": "info", "timestamp": "2026-12-11T13:48:47.899613Z", "service": "worker"}
-{"ok": true, "status_code": 200, "latency_ms": 34, "error": null, "action": "none", "event": "check_completed", "job_id": "67f73f28-e1e8-4094-b385-8e84a6a6029f", "monitor_id": "67a8607d-7dc5-4e6c-b82a-9e66727a6f59", "level": "info", "timestamp": "2026-12-11T13:48:48.908522Z", "service": "worker"}
+{"ok": true, "status_code": 200, "latency_ms": 29, "error": null, "action": "none", "event": "check_completed", "monitor_id": "336cec19-f5a7-480a-9af6-030c69b74c13", "job_id": "ef7cfb18-99b0-4886-a1a4-565f373e1dad", "level": "info", "timestamp": "2026-12-11T13:55:30.114358Z", "service": "worker"}
+{"ok": true, "status_code": 200, "latency_ms": 28, "error": null, "action": "none", "event": "check_completed", "monitor_id": "336cec19-f5a7-480a-9af6-030c69b74c13", "job_id": "8e7073ed-a887-44a2-a385-fa881256fa6c", "level": "info", "timestamp": "2026-12-11T13:55:31.107042Z", "service": "worker"}
