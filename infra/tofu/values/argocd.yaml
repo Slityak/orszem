@@ -1,0 +1,14 @@
+# Argo CD beállítások egy helyi kind clusterhez: csak ami a GitOps-folyamathoz kell.
+
+dex: { enabled: false }
+notifications: { enabled: false }
+applicationSet: { replicas: 0 }
+
+configs:
+  params:
+    # TLS nélkül, mert csak port-forwardon át érjük el (kubectl port-forward svc/argocd-server).
+    server.insecure: true
+  cm:
+    # Alapból 3 percenként néz rá a Gitre; a demóhoz és a gyakorlatokhoz gyorsabb kell.
+    timeout.reconciliation: 30s
+    timeout.reconciliation.jitter: 0s

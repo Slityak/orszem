@@ -1,0 +1,37 @@
+# kube-prometheus-stack beállítások egy helyi kind clusterhez.
+
+prometheus:
+  prometheusSpec:
+    # Buktató: alapból a Prometheus csak a saját Helm-release labeljét viselő
+    # ServiceMonitor/PrometheusRule objektumokat veszi fel. Ezzel minden névtér minden
+    # objektumát figyeli – így az Őrszem chartjának ServiceMonitorát és szabályait is.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    retention: 2d
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 1Gi }
+
+grafana:
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      # Minden névtérben keres dashboard-ConfigMapet (az Őrszemé az orszem-dev-ben van).
+      searchNamespace: ALL
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+# kindon ezek a komponensek 127.0.0.1-re kötnek, a scrape úgyis sikertelen lenne, és
+# állandó hamis riasztást adna.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }

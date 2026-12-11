@@ -32,3 +32,6 @@ dist/
 .tools
 .local/
 *.log
+
+# A kind cluster kubeconfigja (kliens-tanúsítványt tartalmaz)
+infra/tofu/kubeconfig
