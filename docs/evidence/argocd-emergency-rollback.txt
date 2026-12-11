@@ -1,0 +1,30 @@
+[2026-12-11T13:10:04Z] szkript: drill-argocd-rollback.sh, környezet: orszem-dev
+
+=== 0. Kiinduló állapot ===
+SOURCE  https://github.com/Slityak/orszem.git
+ID      DATE                           REVISION
+0       2026-12-11 13:33:49 +0100 CET  main (ac370f0)
+1       2026-12-11 13:36:52 +0100 CET  main (707db0f)
+2       2026-12-11 13:47:24 +0100 CET  main (620e8cf)
+3       2026-12-11 14:05:30 +0100 CET  main (5010d9e)
+4       2026-12-11 14:06:19 +0100 CET  main (141eaca)
+5       2026-12-11 14:07:31 +0100 CET  main (e60b3c6)
+[2026-12-11T13:10:05Z] futó image: ghcr.io/slityak/orszem:sha-3941ef9   állapot: Synced/Healthy   Git szerinti tag: sha-3941ef9
+
+=== 1. Rollback auto-sync MELLETT (elvárt: az Argo CD elutasítja) ===
+$ argocd app rollback orszem-dev 2
+{"level":"fatal","msg":"rpc error: code = FailedPrecondition desc = rollback cannot be initiated when auto-sync is enabled","time":"2026-12-11T14:10:05+01:00"}
+
+=== 2. Auto-sync kikapcsolása, utána rollback ===
+$ argocd app set orszem-dev --sync-policy none
+$ argocd app rollback orszem-dev 2
+deployment "orszem-api" successfully rolled out
+[2026-12-11T13:10:28Z] futó image: ghcr.io/slityak/orszem:sha-5c3e6ef   állapot: OutOfSync/Progressing   (eltér a Gittől: sha-3941ef9)
+
+=== 3. Auto-sync visszakapcsolása: az Argo visszaírja a Git szerinti állapotot ===
+$ argocd app set orszem-dev --sync-policy automated --auto-prune --self-heal
+deployment "orszem-api" successfully rolled out
+[2026-12-11T13:11:11Z] futó image: ghcr.io/slityak/orszem:sha-3941ef9   állapot: Synced/Healthy
+
+=== Tanulság ===
+GitOps alatt a history-rollback csak ideiglenes vészmegoldás: a tartós javítás a git revert.

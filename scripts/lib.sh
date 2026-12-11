@@ -29,13 +29,17 @@ load_api_key() {
 # port_forward <service> <helyi port> <távoli port> [névtér]
 port_forward() {
   local svc="$1" local_port="$2" remote_port="$3" ns="${4:-$NS}"
-  kubectl -n "$ns" port-forward "svc/$svc" "$local_port:$remote_port" >/dev/null 2>&1 &
+  local pf_log; pf_log="$(mktemp)"
+  kubectl -n "$ns" port-forward "svc/$svc" "$local_port:$remote_port" >"$pf_log" 2>&1 &
   PF_PIDS+=("$!")
-  for _ in $(seq 1 50); do
-    if (exec 3<>"/dev/tcp/127.0.0.1/$local_port") 2>/dev/null; then return 0; fi
-    sleep 0.2
+  # A készenlétet a kubectl kimenetéből olvassuk ki, nem próbakapcsolattal: egy azonnal
+  # lezárt TCP-kapcsolat egyes szervereknél (pl. argocd-server) megszakítja a port-forwardot.
+  for _ in $(seq 1 100); do
+    if grep -q "Forwarding from" "$pf_log" 2>/dev/null; then rm -f "$pf_log"; return 0; fi
+    sleep 0.1
   done
-  echo "a port-forward nem indult el: $svc:$remote_port" >&2
+  echo "a port-forward nem indult el: $svc:$remote_port – $(cat "$pf_log")" >&2
+  rm -f "$pf_log"
   return 1
 }
 

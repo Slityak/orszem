@@ -94,6 +94,10 @@ jobs:
       # (Ehhez a repó beállításaiban engedélyezni kell, hogy az Actions PR-t nyithasson;
       #  ha nincs engedélyezve, a tartalék: `make promote TAG=vX.Y.Z`.)
       - name: Előléptető PR
+        id: pr
+        # Ha a repóban nincs engedélyezve, hogy az Actions PR-t nyisson, a kiadás ettől még
+        # érvényes; ilyenkor a kézi út marad (lásd a következő lépés üzenetét).
+        continue-on-error: true
         uses: peter-evans/create-pull-request@v8
         with:
           branch: release/promote-${{ github.ref_name }}
@@ -108,3 +112,8 @@ jobs:
             - Digest: `${{ steps.tag.outputs.digest }}` (azonos a devben futó `sha-` image-dzsel)
             - A merge után az Argo CD szinkronizálja az `orszem-prod` környezetet.
             - Visszaállítás: a merge commit `git revert`-je (docs/runbooks/rollback.md).
+
+      - name: Tartalék út, ha a PR nem jött létre
+        if: steps.pr.outcome == 'failure'
+        run: |
+          echo "::warning::Az előléptető PR nem jött létre. Engedélyezd: Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests', vagy futtasd helyben: make promote TAG=${VERSION}"

@@ -80,9 +80,18 @@ set-owner: ## A GitHub owner/repo átírása mindenhol: make set-owner GH_OWNER=
 	scripts/set-owner.sh $(GH_OWNER) $(GH_REPO)
 
 # ---------------------------------------------------------------- megbízhatóság
-.PHONY: load drill-rollback drill-restore drill-webhook drill-worker evidence clean-room
+.PHONY: load load-k8s drill-rollback drill-argocd drill-restore drill-webhook drill-worker ansible-test evidence clean-room
 load: ## k6 terheléses teszt (alapból a Compose API ellen)
 	$(LOAD_ENV); scripts/load.sh
+
+load-k8s: ## k6 a clusteren belülről: make load-k8s NS=orszem-prod
+	TARGET_ENV=k8s NS=$(or $(NS),orszem-dev) scripts/load.sh
+
+drill-argocd: ## Gyakorlat: vészhelyzeti rollback az Argo CD history-ból: make drill-argocd ID=2
+	scripts/drill-argocd-rollback.sh $(ID)
+
+ansible-test: ## Az Ansible playbook kétszeri futtatása tiszta Ubuntu konténerben (idempotencia)
+	scripts/ansible-test.sh
 
 drill-rollback: ## Gyakorlat: hibás release a devben, majd GitOps-rollback
 	scripts/drill-rollback.sh

@@ -1,0 +1,57 @@
+[2026-12-11T13:05:53Z] szkript: drill-rollback.sh, környezet: orszem-dev
+
+=== 0. Kiinduló állapot ===
+[2026-12-11T13:05:54Z] Argo: Synced/Healthy rev=5010d9e3edb1b2f93e9e7b4e1a32f3caff2a07a3
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+orszem-api   1/1     1            1           32m
+NAME                    DESIRED   CURRENT   READY   AGE
+orszem-api-547dccf987   1         1         1       25s
+orszem-api-6fb5756cf8   0         0         0       29m
+orszem-api-bd9d8b64     0         0         0       18m
+orszem-api-f8954f98     0         0         0       32m
+
+=== 1. Hibás release: a readiness probe nem létező útvonalra mutat (Git-commit + push) ===
+[2026-12-11T13:05:57Z] hibás commit: 141eaca
+[2026-12-11T13:05:59Z] Argo szinkronizálta: OutOfSync/Healthy rev=141eaca0af6680cbd8164534644337dab2930c39
+
+=== 2. Megfigyelés: a rollout elakad, a régi pod kiszolgál ===
+Waiting for deployment "orszem-api" rollout to finish: 1 old replicas are pending termination...
+error: timed out waiting for the condition
+[2026-12-11T13:07:04Z] → a rollout NEM készült el (ez az elvárt viselkedés)
+NAME                          READY   STATUS    RESTARTS   AGE
+orszem-api-547dccf987-tghbf   1/1     Running   0          95s
+orszem-api-b86cc67f5-w8ggn    0/1     Running   0          45s
+NAME                    DESIRED   CURRENT   READY   AGE
+orszem-api-547dccf987   1         1         1       96s
+orszem-api-6fb5756cf8   0         0         0       30m
+orszem-api-b86cc67f5    1         1         0       46s
+orszem-api-bd9d8b64     0         0         0       19m
+orszem-api-f8954f98     0         0         0       33m
+[2026-12-11T13:07:05Z] Argo: Synced/Progressing rev=141eaca0af6680cbd8164534644337dab2930c39
+[2026-12-11T13:07:05Z] az API közben: HTTP 200
+
+=== 3. Rollback GitOps-úton: git revert + push ===
+[2026-12-11T13:07:08Z] revert commit: e60b3c6
+deployment "orszem-api" successfully rolled out
+NAME                          READY   STATUS        RESTARTS   AGE
+orszem-api-547dccf987-tghbf   1/1     Running       0          2m3s
+orszem-api-b86cc67f5-w8ggn    0/1     Terminating   0          73s
+[2026-12-11T13:07:33Z] Argo: Synced/Healthy rev=e60b3c66bda06a9dba530f1b6c66c3947d5b421e
+
+=== 4. Eredmény ===
+[2026-12-11T13:07:33Z] a hibás release élettartama (push → helyreállt): 95.2 s
+[2026-12-11T13:07:33Z] helyreállítási idő (revert → Synced/Healthy): 27.1 s
+[2026-12-11T13:07:33Z] kérések a gyakorlat alatt: 186, ebből HTTP 200: 186 → sikertelen: 0
+
+=== Argo CD history ===
+0	2026-12-11T12:33:49Z	ac370f06d1be28236f3c4b1239cfbc626acab7d8
+1	2026-12-11T12:36:52Z	707db0f133caea76253bf91129c7786107a2d6ad
+2	2026-12-11T12:47:24Z	620e8cf1c0fbdc7c5bc524b9589d6cd665570e7c
+3	2026-12-11T13:05:30Z	5010d9e3edb1b2f93e9e7b4e1a32f3caff2a07a3
+4	2026-12-11T13:06:19Z	141eaca0af6680cbd8164534644337dab2930c39
+5	2026-12-11T13:07:31Z	e60b3c66bda06a9dba530f1b6c66c3947d5b421e
+
+=== Git-előzmény ===
+e60b3c6 Revert "drill(dev): release with a broken readiness probe [skip ci]"
+141eaca drill(dev): release with a broken readiness probe [skip ci]
+5010d9e chore(deploy): dev -> sha-3941ef9 [skip ci]
