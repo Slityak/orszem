@@ -3,6 +3,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import inspect
 
+from orszem import cli
 from orszem.core import db
 from orszem.core.models import Base
 from tests.integration.conftest import alembic_config
@@ -27,3 +28,16 @@ def test_models_match_migrated_schema() -> None:
     with db.get_engine().connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
     assert diff == []
+
+
+def test_wait_for_schema_tracks_migration_state() -> None:
+    """A podok initContainere ezzel várja meg a migrációs Jobot."""
+    assert cli.schema_is_current() is True
+    assert cli.main(["wait-for-schema", "--timeout", "1"]) == 0
+    command.downgrade(alembic_config(), "base")
+    try:
+        assert cli.schema_is_current() is False
+        assert cli.wait_for_schema(timeout=0.2, interval=0.1) is False
+        assert cli.main(["wait-for-schema", "--timeout", "0.1"]) == 1
+    finally:
+        command.upgrade(alembic_config(), "head")
