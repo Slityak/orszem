@@ -1,0 +1,37 @@
+# Argo CD Application: az orszem-dev környezet a Git main ágának
+# deploy/helm/orszem chartjából, a values-dev.yaml értékeivel.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: orszem-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Slityak/orszem.git
+    targetRevision: main
+    path: deploy/helm/orszem
+    helm:
+      releaseName: orszem
+      valueFiles:
+        - values-dev.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: orszem-dev
+  syncPolicy:
+    # A Git az igazság forrása: a kézi eltérést visszaírja (selfHeal), a Gitből törölt
+    # erőforrást eltávolítja (prune).
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # A névteret és benne a titkokat az OpenTofu hozza létre (ADR-0007, ADR-0008).
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
