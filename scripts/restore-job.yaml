@@ -1,0 +1,45 @@
+# Visszaállító Job (docs/runbooks/db-restore.md). A scripts/drill-restore.sh tölti ki a
+# __DUMP__ helyét; kézi használatnál: sed "s|__DUMP__|orszem-....dump|" | kubectl apply -n <ns> -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: orszem-restore
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: pg-restore
+          image: postgres:16-alpine
+          command:
+            - sh
+            - -ec
+            - |
+              ls -l /backup
+              # --clean --if-exists: a meglévő (sérült) objektumokat eldobja és újra létrehozza;
+              # --single-transaction: vagy a teljes visszaállítás sikerül, vagy semmi nem változik.
+              pg_restore --clean --if-exists --no-owner --single-transaction \
+                -h orszem-postgres -U orszem -d orszem "/backup/__DUMP__"
+              echo "restore ok: __DUMP__"
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: orszem-secrets, key: DATABASE_PASSWORD }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: backup, mountPath: /backup, readOnly: true }
+      volumes:
+        - name: backup
+          persistentVolumeClaim: { claimName: orszem-backup }
