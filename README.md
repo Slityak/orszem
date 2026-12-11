@@ -300,6 +300,9 @@ flowchart LR
   elő, amely a devben fut („build once, promote”). Ellenőrzi az aláírását, ráteszi a
   verziótaget, aláírja, GitHub Release-t készít az SBOM-mal, és pull requestet nyit, amely
   a `values-prod.yaml` tagjét átírja.
+  A tag ne a CI `chore(deploy): … [skip ci]` commitjára mutasson: a GitHub a `[skip ci]`
+  jelölésű commitra tett tag pushára sem indít workflow-t (kipróbálva, lásd az
+  [AI-napló](docs/ai-usage.md) 19. sorát).
 - **Prod:** a PR beolvasztása az emberi jóváhagyási pont; utána az Argo CD telepít.
   Kézi megfelelője: `make promote TAG=v1.2.3`.
 - **Rollback:** `git revert` a hibás commitra – az Argo CD visszaállítja az előző
@@ -371,7 +374,7 @@ A mentést a chart `pg_dump` CronJobja készíti külön kötetre
 | IaC és konfigurációkezelés | 5 | [infra/tofu/](infra/tofu/) (cluster, platform, névterek, titkok), [infra/ansible/](infra/ansible/) (eszközök), [ADR-0008](docs/adr/0008-retegek-ansible-tofu-argocd.md) | [ansible-idempotency.txt](docs/evidence/ansible-idempotency.txt), [cluster-state.txt](docs/evidence/cluster-state.txt) |
 | Metrikák, naplózás, dashboard, SLI/SLO | 7 | [metrics.py](src/orszem/core/metrics.py), [logging.py](src/orszem/core/logging.py), [dashboard](deploy/helm/orszem/dashboards/orszem.json), [monitoring.yaml](deploy/helm/orszem/templates/monitoring.yaml) (ServiceMonitor, recording rule-ok, burn-rate riasztások), [slo.md](docs/slo.md), [ADR-0009](docs/adr/0009-megfigyelhetoseg.md) | [cluster-state.txt](docs/evidence/cluster-state.txt) (scrape-célok, SLI-értékek, naplóminták), [k6-eredmények](docs/evidence/README.md) |
 | Megbízhatósági és helyreállítási bizonyítékok | 4 | [runbookok](docs/runbooks/), gyakorlat-szkriptek a [scripts/](scripts/) mappában, [postmortem](docs/postmortem/2026-12-11-hibas-release-dev.md) | [drill-rollback](docs/evidence/drill-rollback.txt), [drill-restore](docs/evidence/drill-restore.txt) (RTO/RPO), [drill-webhook](docs/evidence/drill-webhook.txt), [drill-worker](docs/evidence/drill-worker.txt) |
-| Az AI-munkafolyamat szakmai ellenőrzése | 4 | [ai-usage.md](docs/ai-usage.md): 18 bejegyzés, ebből 13 módosított vagy elutasított javaslat, mindegyik konkrét ellenőrzéssel | A naplóban hivatkozott tesztek és kimenetek |
+| Az AI-munkafolyamat szakmai ellenőrzése | 4 | [ai-usage.md](docs/ai-usage.md): 19 bejegyzés, ebből 14 módosított vagy elutasított javaslat, mindegyik konkrét ellenőrzéssel | A naplóban hivatkozott tesztek és kimenetek |
 
 ### Ismert korlátok
 
