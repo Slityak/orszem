@@ -45,3 +45,14 @@ orszem-redis          1       redis:7-alpine
 orszem-scheduler      1       ghcr.io/slityak/orszem:v1.0.0
 orszem-webhook-sink   1       ghcr.io/slityak/orszem:v1.0.0
 orszem-worker         2       ghcr.io/slityak/orszem:v1.0.0
+
+### Megjegyzés a két piros CI-futáshoz az Actions-előzményben
+Az előléptető PR-ek (#1, #2) CI-futása 0 jobbal, `failure` eredménnyel zárult: a PR-t a megnyitása
+után kb. 20 másodperccel beolvasztottam, az ágat töröltem, így a futásnak már nem volt mit
+kicsekkolnia. Hogy a PR-ekre a pipeline valóban lefut, azt a #3-as próba-PR igazolja
+(beolvasztás nélkül lezárva):
+
+$ gh run view 48797068593   (event: pull_request, ág: test/pr-ci)
+  lint=success  test=success  secrets-scan=success  manifests=success  e2e=success  publish=skipped
+
+Tanulság: az előléptető PR-t a CI lefutása után érdemes beolvasztani.
