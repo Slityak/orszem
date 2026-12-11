@@ -34,6 +34,10 @@ LABEL org.opencontainers.image.title="orszem" \
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
+# Az alkalmazás a builderből átmásolt virtualenvből fut, a pip-re futásidőben nincs szükség:
+# eltávolítva kisebb a támadási felület, és megszűnnek a pip saját CVE-találatai
+# (docs/evidence/code-scanning.txt).
+RUN python -m pip uninstall --yes --root-user-action=ignore pip
 RUN groupadd --gid 10001 orszem \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin orszem
 WORKDIR /app
