@@ -1,0 +1,40 @@
+### GitHub code scanning (Security fül) – a Trivy SARIF-feltöltés eredménye (2026-12-11T14:26:00Z)
+### A Security fül csak bejelentkezve látható, ezért képernyőkép helyett az API kimenete áll itt.
+
+$ gh api repos/Slityak/orszem/code-scanning/analyses   (a legutóbbi 5 feltöltés)
+  2026-12-11T14:18:23Z  Trivy 0.70.0  commit=f9ecba2  ref=refs/heads/main  találat=6
+  2026-12-11T14:11:35Z  Trivy 0.70.0  commit=f9ecba2  ref=refs/heads/main  találat=6
+  2026-12-11T13:52:46Z  Trivy 0.70.0  commit=a7d421e  ref=refs/heads/main  találat=6
+  2026-12-11T13:44:40Z  Trivy 0.70.0  commit=7910f1f  ref=refs/heads/main  találat=6
+  2026-12-11T13:25:05Z  Trivy 0.70.0  commit=17e2117  ref=refs/heads/main  találat=6
+
+$ gh api repos/Slityak/orszem/code-scanning/alerts   (nyitott riasztások)
+  #6  open  low  CVE-2026-1703  pip: pip: Information disclosure via path traversal when installing cr
+  #5  open  high  CVE-2026-8643  python-pip: Path traversal via malicious entry point name in pip wheel
+  #4  open  medium  CVE-2026-6357  pip: pip: Arbitrary code execution or information disclosure via malic
+  #3  open  medium  CVE-2026-3219  pip: pip: Incorrect file installation due to improper archive handling
+  #2  open  medium  CVE-2026-13346  pip: pip: Arbitrary file installation via malicious package indexes
+  #1  open  medium  CVE-2025-8869  pip: pip missing checks on symbolic link extraction
+
+Részletek (csomag, telepített és javított verzió):
+  #6 CVE-2026-1703: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2026-1703 | Severity: LOW | Fixed Version: 26.0 | Link: [CVE-2026-1703](https://avd.aquasec.com/nvd/cve-2026-1703)
+  #5 CVE-2026-8643: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2026-8643 | Severity: MEDIUM | Fixed Version: 26.1.2 | Link: [CVE-2026-8643](https://avd.aquasec.com/nvd/cve-2026-8643)
+  #4 CVE-2026-6357: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2026-6357 | Severity: MEDIUM | Fixed Version: 26.1 | Link: [CVE-2026-6357](https://avd.aquasec.com/nvd/cve-2026-6357)
+  #3 CVE-2026-3219: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2026-3219 | Severity: MEDIUM | Fixed Version: 26.1 | Link: [CVE-2026-3219](https://avd.aquasec.com/nvd/cve-2026-3219)
+  #2 CVE-2026-13346: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2026-13346 | Severity: MEDIUM | Fixed Version: 26.2.0 | Link: [CVE-2026-13346](https://avd.aquasec.com/nvd/cve-2026-13346)
+  #1 CVE-2025-8869: Package: pip | Installed Version: 25.0.1 | Vulnerability CVE-2025-8869 | Severity: MEDIUM | Fixed Version: 25.3 | Link: [CVE-2025-8869](https://avd.aquasec.com/nvd/cve-2025-8869)
+
+### Javítás után (2026-12-11T14:31:59Z): a pip kikerült a futtató image-ből (Dockerfile, commit 7ee2b68)
+$ gh api repos/Slityak/orszem/code-scanning/analyses?per_page=1
+  2026-12-11T14:29:44Z  Trivy  commit=7ee2b68  ref=refs/heads/main  találat=0
+$ gh api repos/Slityak/orszem/code-scanning/alerts
+  #6  fixed  CVE-2026-1703  lezárva: 2026-12-11T14:29:44Z
+  #5  fixed  CVE-2026-8643  lezárva: 2026-12-11T14:29:44Z
+  #4  fixed  CVE-2026-6357  lezárva: 2026-12-11T14:29:44Z
+  #3  fixed  CVE-2026-3219  lezárva: 2026-12-11T14:29:44Z
+  #2  fixed  CVE-2026-13346  lezárva: 2026-12-11T14:29:44Z
+  #1  fixed  CVE-2025-8869  lezárva: 2026-12-11T14:29:44Z
+
+Megjegyzés: a találatok a Trivy besorolása szerint MEDIUM/LOW szintűek voltak, ezért a CI kapuja
+(javítható HIGH/CRITICAL) nem állt meg rajtuk. A prodban futó v1.0.0 image még tartalmazza a pip-et;
+a javítás a main ágon és a devben van, a következő kiadással kerül prodba.

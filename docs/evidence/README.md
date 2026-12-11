@@ -13,6 +13,7 @@ a `scripts/` mappa szkriptjei állították elő (a fejléc megadja, melyik), a 
 | A Trivy-kapu valódi hibát fogott | [trivy-before-base-upgrade.txt](trivy-before-base-upgrade.txt) | 16 csomagban javítható HIGH/CRITICAL az alap-image-ben → javítva a Dockerfile-ban |
 | Az Ansible idempotens | [ansible-idempotency.txt](ansible-idempotency.txt) | 2. futás: `changed=0`, `failed=0` |
 | Kiadás és előléptetés prodba | [release-v1.0.0.txt](release-v1.0.0.txt) | a `v1.0.0` ugyanazt az image-manifestet tartalmazza, ami a devben futott; aláírva; a prod `Synced/Healthy` a `v1.0.0`-n |
+| A Trivy-találatok a GitHub Security fülén | [code-scanning.txt](code-scanning.txt) | 6 nyitott (MEDIUM/LOW, mind a `pip`-ben) → a `pip` eltávolítása után 0 |
 | A cluster állapota (Argo, podok, monitoring) | [cluster-state.txt](cluster-state.txt) | dev és prod `Synced/Healthy`; scrape-célok `up`; szabályok betöltve |
 | Terheléses teszt – prod | [k6-summary-prod.txt](k6-summary-prod.txt), [.json](k6-summary-prod.json) | 130 kérés/s, hiba 0%, p95 150 ms → **küszöbök teljesülnek** |
 | Terheléses teszt – dev | [k6-summary-dev.txt](k6-summary-dev.txt), [.json](k6-summary-dev.json) | 25 kérés/s, hiba 0%, p95 1080 ms → **latencia-küszöb sérül** (lásd lent) |
@@ -22,7 +23,27 @@ a `scripts/` mappa szkriptjei állították elő (a fejléc megadja, melyik), a 
 | Webhook-fogadó kiesése, dead letter, újraküldés | [drill-webhook.txt](drill-webhook.txt) | 4 kísérlet után `failed`; kézi retry után 1,1 s alatt `succeeded` |
 | Worker-kiesés | [drill-worker.txt](drill-worker.txt) | 14,3 s kimaradás, 18,9 s alatt magától helyreáll, adatvesztés nincs |
 
-Képernyőképek (Argo CD, Grafana, GitHub Actions, Security tab): [img/](img/).
+## Képernyőképek
+
+A képeket headless böngésző készítette a futó clusterről és a GitHub nyilvános oldalairól
+(2026. december 11.).
+
+| Kép | Mit mutat |
+|---|---|
+| [argocd-applications.png](img/argocd-applications.png) | Mindkét alkalmazás `Healthy` / `Synced`, automatikus szinkronnal |
+| [argocd-orszem-prod-tree.png](img/argocd-orszem-prod-tree.png), [dev](img/argocd-orszem-dev-tree.png) | Erőforrásfa: Deploymentek, ReplicaSetek, podok |
+| [argocd-orszem-prod-history.png](img/argocd-orszem-prod-history.png), [dev](img/argocd-orszem-dev-history.png) | Telepítési előzmény: az előléptető commitok (`prod -> v0.9.0`, `prod -> v1.0.0`), „automated sync policy” |
+| [grafana-orszem-prod.png](img/grafana-orszem-prod.png) | Az „Őrszem” dashboard a prodról: SLO-panelek, hibakeret, kérésráta, latencia, ellenőrzések |
+| [grafana-orszem-dev.png](img/grafana-orszem-dev.png) | Ugyanez a devről: látszanak a gyakorlatok (k6 alatti latencia, check-lag csúcs a worker kilövésekor, webhook-újrapróbálások) |
+| [grafana-alert-rules.png](img/grafana-alert-rules.png) | A betöltött riasztási és recording szabályok mindkét környezetre |
+| [github-actions.png](img/github-actions.png) | A workflow-futások listája |
+| [github-actions-ci-run.png](img/github-actions-ci-run.png) | Egy zöld CI-futás: lint, test, secrets-scan, manifests, e2e → publish |
+| [github-actions-release-run.png](img/github-actions-release-run.png) | A `v1.0.0` release-futás |
+| [github-release-v1.0.0.png](img/github-release-v1.0.0.png) | GitHub Release az SBOM-csatolmánnyal |
+| [github-package-ghcr.png](img/github-package-ghcr.png) | Az image a GHCR-ben (`sha-…` és verziótagek) |
+
+A Security fül (code scanning) csak bejelentkezve látható, ezért arról képernyőkép helyett
+az API kimenete áll itt: [code-scanning.txt](code-scanning.txt).
 
 ## Terheléses teszt: értékelés
 
