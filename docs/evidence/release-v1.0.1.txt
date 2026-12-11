@@ -1,0 +1,37 @@
+### Javítókiadás: v1.0.1 (2026-12-11T14:49:15Z)
+### Tartalom a v1.0.0-hoz képest: pip nélküli futtató image; a hibaarány-SLI 0-t ad, ha nem volt 5xx.
+
+a tag commitja: d89b726 docs(evidence): screenshots, code scanning results and refreshed cluster state
+előléptetett dev-image: tag: sha-7ee2b68
+
+$ gh run list --workflow release.yml
+  futás 48805371039  tag=v1.0.1  eredmény=success  kísérlet=1
+  futás 48793300284  tag=v1.0.0  eredmény=success  kísérlet=2
+  futás 48791306277  tag=v0.9.0  eredmény=success  kísérlet=1
+
+$ docker buildx imagetools inspect --raw
+  sha-7ee2b68  image-manifest  sha256:901dd62edc1274491006104b22a6cbfee3346053477fea0d056d754ab2bafe43
+  v1.0.1       OCI index       sha256:b4fa43c546e1e9926405d7ad034a0ea486a7ec25a1f0979fb0ead0c721d7371e
+                 └─ linux/amd64 image-manifest  sha256:901dd62edc1274491006104b22a6cbfee3346053477fea0d056d754ab2bafe43
+
+$ cosign verify ghcr.io/slityak/orszem:v1.0.1 --certificate-identity-regexp … --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  
+  Verification for ghcr.io/slityak/orszem:v1.0.1 --
+  The following checks were performed on each of these signatures:
+    - The cosign claims were validated
+    - Existence of the claims in the transparency log was verified offline
+    - The code-signing certificate was verified using trusted certificate authority certificates
+
+$ kubectl -n orszem-prod get deploy   (az előléptető PR #4 beolvasztása után)
+NAME          SYNC     HEALTH
+orszem-prod   Synced   Healthy
+DEPLOYMENT            READY   IMAGE
+orszem-api            2       ghcr.io/slityak/orszem:v1.0.1
+orszem-demo-target    1       ghcr.io/slityak/orszem:v1.0.1
+orszem-redis          1       redis:7-alpine
+orszem-scheduler      1       ghcr.io/slityak/orszem:v1.0.1
+orszem-webhook-sink   1       ghcr.io/slityak/orszem:v1.0.1
+orszem-worker         2       ghcr.io/slityak/orszem:v1.0.1
+
+$ kubectl -n orszem-prod exec deploy/orszem-api -c api -- python -c "import importlib.util; print(importlib.util.find_spec(\"pip\"))"
+  None

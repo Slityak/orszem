@@ -38,3 +38,5 @@ $ gh api repos/Slityak/orszem/code-scanning/alerts
 Megjegyzés: a találatok a Trivy besorolása szerint MEDIUM/LOW szintűek voltak, ezért a CI kapuja
 (javítható HIGH/CRITICAL) nem állt meg rajtuk. A prodban futó v1.0.0 image még tartalmazza a pip-et;
 a javítás a main ágon és a devben van, a következő kiadással kerül prodba.
+
+### Frissítés: a v1.0.1 kiadással a javított image prodba került (lásd release-v1.0.1.txt).
