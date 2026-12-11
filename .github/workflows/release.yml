@@ -1,0 +1,101 @@
+name: Release
+
+# vX.Y.Z tag → a main-en már megépített, szkennelt és aláírt image kap verziócímkét
+# (nincs újraépítés: pontosan az megy prodba, ami a devben futott), majd PR nyílik a
+# prod előléptetésre.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write       # GitHub Release, PR-ág
+      packages: write       # új tag a GHCR-ben
+      id-token: write       # cosign keyless
+      pull-requests: write  # előléptető PR
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: A tag a main egyik commitjára mutat?
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Image-nevek
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "source=${image}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@v4.1.4
+
+      # Csak olyan image-et léptetünk elő, amit a CI publish jobja írt alá a main ágon.
+      - name: A forrás-image aláírásának ellenőrzése
+        run: |
+          cosign verify "${{ steps.meta.outputs.source }}" \
+            --certificate-identity "${{ github.server_url }}/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+
+      - name: Verziócímke ugyanarra a digestre
+        id: tag
+        run: |
+          docker buildx imagetools create -t "${{ steps.meta.outputs.image }}:${VERSION}" "${{ steps.meta.outputs.source }}"
+          digest="$(docker buildx imagetools inspect "${{ steps.meta.outputs.image }}:${VERSION}" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Aláírás a release workflow azonosságával
+        run: cosign sign --yes "${{ steps.meta.outputs.image }}@${{ steps.tag.outputs.digest }}"
+
+      - name: SBOM a release-hez
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.meta.outputs.image }}@${{ steps.tag.outputs.digest }}
+          format: spdx-json
+          output-file: orszem-${{ github.ref_name }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$VERSION" "orszem-${VERSION}.spdx.json" \
+            --title "Őrszem ${VERSION}" --generate-notes \
+            --notes "Image: \`${{ steps.meta.outputs.image }}:${VERSION}\` (\`${{ steps.tag.outputs.digest }}\`)"
+
+      - name: Prod tag átírása
+        run: scripts/set-image-tag.sh prod "$VERSION"
+
+      # A prod változás emberi jóváhagyáson megy át: a merge a telepítés.
+      # (Ehhez a repó beállításaiban engedélyezni kell, hogy az Actions PR-t nyithasson;
+      #  ha nincs engedélyezve, a tartalék: `make promote TAG=vX.Y.Z`.)
+      - name: Előléptető PR
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: release/promote-${{ github.ref_name }}
+          base: main
+          add-paths: deploy/helm/orszem/values-prod.yaml
+          commit-message: "chore(release): promote ${{ github.ref_name }} to prod"
+          title: "Release ${{ github.ref_name }}: előléptetés prodba"
+          body: |
+            A `values-prod.yaml` image-tagje `${{ github.ref_name }}` lesz.
+
+            - Image: `${{ steps.meta.outputs.image }}:${{ github.ref_name }}`
+            - Digest: `${{ steps.tag.outputs.digest }}` (azonos a devben futó `sha-` image-dzsel)
+            - A merge után az Argo CD szinkronizálja az `orszem-prod` környezetet.
+            - Visszaállítás: a merge commit `git revert`-je (docs/runbooks/rollback.md).

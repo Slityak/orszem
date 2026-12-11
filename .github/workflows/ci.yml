@@ -1,0 +1,263 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+
+# Alapból csak olvasás; ahol több kell, azt a job külön kéri.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  UV_VERSION: "0.13.13"
+  GITLEAKS_VERSION: "8.30.0"
+  KUBECONFORM_VERSION: "0.7.0"
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      # Az integrációs tesztek valódi PostgreSQL-t és Redist indítanak (testcontainers).
+      - name: Unit- és integrációs tesztek
+        run: uv run pytest tests/unit tests/integration --cov --cov-report=term --cov-report=xml --junitxml=junit.xml
+      - name: Coverage-küszöb az üzleti logikára (domain + jobs ≥ 80%)
+        run: uv run coverage report --include='src/orszem/domain/*,src/orszem/jobs/*' --fail-under=80
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            junit.xml
+
+  secrets-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # a teljes előzményt vizsgáljuk, nem csak az utolsó commitot
+      # A gitleaks-action szervezeti repóban licenckulcsot kér; a CLI-nek nincs ilyen korlátja.
+      - name: gitleaks telepítése (pinnelt verzió, ellenőrzőösszeggel)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "${base}/${file}"
+          curl -fsSL "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " ${file}\$" | sha256sum -c -
+          tar -xzf "${file}" gitleaks
+      - run: ./gitleaks git --no-banner --redact --log-opts="--all" .
+
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: kubeconform telepítése (pinnelt verzió, ellenőrzőösszeggel)
+        run: |
+          base="https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}"
+          curl -fsSLO "${base}/kubeconform-linux-amd64.tar.gz"
+          curl -fsSL "${base}/CHECKSUMS" | grep " kubeconform-linux-amd64.tar.gz\$" | sha256sum -c -
+          tar -xzf kubeconform-linux-amd64.tar.gz kubeconform
+      - name: helm lint + kubeconform mindkét környezetre
+        run: |
+          for env in dev prod; do
+            helm lint deploy/helm/orszem --strict -f "deploy/helm/orszem/values-${env}.yaml"
+            helm template orszem deploy/helm/orszem -n "orszem-${env}" -f "deploy/helm/orszem/values-${env}.yaml" \
+              | ./kubeconform -strict -ignore-missing-schemas -summary
+          done
+      - name: Argo CD Application-ök szintaxisa
+        run: ./kubeconform -strict -ignore-missing-schemas -summary deploy/gitops/
+
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: cp .env.example .env
+      - name: A teljes stack indítása
+        run: docker compose up -d --build --wait
+      # A kötelező "automatizáltan igazolt felhasználói folyamat": mindhárom dokumentált
+      # folyamat (köztük a hiba- és helyreállítási út) a futó rendszer ellen.
+      - name: E2E – a három felhasználói folyamat
+        run: |
+          set -a; . ./.env; set +a
+          uv run pytest tests/e2e -v --junitxml=e2e-junit.xml
+      - name: Naplók mentése hiba esetén
+        if: failure()
+        run: docker compose logs --no-color > compose-logs.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-reports
+          path: |
+            e2e-junit.xml
+            compose-logs.txt
+          if-no-files-found: ignore
+
+  publish:
+    # Csak a main ágon, és csak ha minden ellenőrzés zöld.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, test, secrets-scan, manifests, e2e]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write        # a values-dev.yaml tagfrissítésének commitja
+      packages: write        # push a GHCR-be
+      id-token: write        # cosign keyless (GitHub OIDC)
+      security-events: write # Trivy SARIF a Security tabra
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
+    env:
+      SYFT_VERSION: "v1.57.2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image-név és tag
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"   # a GHCR csak kisbetűs nevet fogad el
+          tag="sha-${GITHUB_SHA::7}"
+          {
+            echo "image=${image}"
+            echo "tag=${tag}"
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      # 1. Build csak helyben: a szkennelés ELŐTT semmi nem kerül a registrybe.
+      - name: Build (helyi)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: orszem:scan
+          build-args: |
+            VERSION=${{ steps.meta.outputs.tag }}
+            REVISION=${{ github.sha }}
+            SOURCE=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 2. Trivy: előbb a teljes jelentés a Security tabra (akkor is, ha a kapu elbukik) ...
+      - name: Trivy – SARIF-jelentés
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: orszem:scan
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image
+      # ... utána a kapu: javítható HIGH/CRITICAL sérülékenységgel nincs kiadás.
+      - name: Trivy – kapu (javítható HIGH/CRITICAL esetén elbukik)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: orszem:scan
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true
+
+      # 3. Publikálás (a cache miatt ugyanazok a rétegek, nincs újraépítés).
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push a GHCR-be
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:main
+          build-args: |
+            VERSION=${{ steps.meta.outputs.tag }}
+            REVISION=${{ github.sha }}
+            SOURCE=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          provenance: false
+
+      # 4. SBOM (SPDX) a publikált digestről, workflow-artifactként is.
+      - name: SBOM készítése (Syft, SPDX JSON)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          artifact-name: sbom.spdx.json
+          syft-version: ${{ env.SYFT_VERSION }}
+
+      # 5. Aláírás és SBOM-tanúsítvány kulcs nélkül (Sigstore, GitHub OIDC). Mindig a
+      #    digestet írjuk alá, nem a mozgatható taget.
+      - uses: sigstore/cosign-installer@v4.1.4
+      - name: cosign – aláírás és SBOM-attestation
+        env:
+          IMAGE_REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE_REF"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE_REF"
+
+      # 6. GitOps: a dev környezet erre a buildre vált. A GITHUB_TOKEN-nel készült push
+      #    nem indít újabb workflow-t, így nincs végtelen ciklus; a [skip ci] ezt duplán
+      #    biztosítja.
+      - name: values-dev.yaml tagfrissítése
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main && git reset --hard origin/main
+            scripts/set-image-tag.sh dev "$TAG"
+            if git diff --quiet; then echo "a tag már ${TAG}"; exit 0; fi
+            git commit -am "chore(deploy): dev -> ${TAG} [skip ci]"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "ütközés, újrapróbálom (${attempt})"; sleep 3
+          done
+          exit 1
+
+      - name: Összefoglaló
+        run: |
+          {
+            echo "### Kiadott image"
+            echo "\`${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}\`"
+            echo "digest: \`${{ steps.push.outputs.digest }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
