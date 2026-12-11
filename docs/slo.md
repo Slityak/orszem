@@ -21,8 +21,10 @@ számolja őket, környezetenként (`by (namespace)`).
 
 ```promql
 # API-elérhetőség (itt a hibaarányt rögzítjük; elérhetőség = 1 − hibaarány)
+# (az `or … * 0` ág ad 0-t akkor, ha még egyetlen 5xx válasz sem volt – különben „nincs adat”)
 orszem:http_error_ratio:rate5m =
-    sum by (namespace) (rate(orszem_http_requests_total{route!~"/healthz|/readyz|/metrics",status=~"5.."}[5m]))
+    (  sum by (namespace) (rate(orszem_http_requests_total{route!~"/healthz|/readyz|/metrics",status=~"5.."}[5m]))
+       or sum by (namespace) (rate(orszem_http_requests_total{route!~"/healthz|/readyz|/metrics"}[5m])) * 0 )
   / sum by (namespace) (rate(orszem_http_requests_total{route!~"/healthz|/readyz|/metrics"}[5m]))
 
 # API-latencia: a 0,3 s-os histogram-bucket aránya

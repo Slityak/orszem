@@ -33,9 +33,15 @@ spec:
       interval: 30s
       rules:
         {{- range $window := list "5m" "30m" "1h" "6h" }}
+        # Az `or … * 0` ág azért kell, mert amíg egyetlen 5xx válasz sem volt, a számlálónak
+        # nincs 5xx idősora: nélküle a hányados üres lenne (nincs adat), nem pedig 0.
         - record: orszem:http_error_ratio:rate{{ $window }}
           expr: |
-            sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics",status=~"5.."}[{{ $window }}]))
+            (
+              sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics",status=~"5.."}[{{ $window }}]))
+              or
+              sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics"}[{{ $window }}])) * 0
+            )
             /
             sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics"}[{{ $window }}]))
         {{- end }}
