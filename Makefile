@@ -110,3 +110,5 @@ evidence: ## Állapot-bizonyítékok gyűjtése a docs/evidence/ mappába
 
 clean-room: ## Friss clone a remote-ról, és azon `make e2e`
 	scripts/clean-room.sh
+
+# (PR-CI ellenőrzés)
