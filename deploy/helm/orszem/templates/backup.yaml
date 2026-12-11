@@ -8,7 +8,12 @@ metadata:
     {{- include "orszem.labels" . | nindent 4 }}
     app.kubernetes.io/component: backup
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    # A kind `standard` tárolóosztálya WaitForFirstConsumer: a PVC az első mentésig
+    # Pending marad. Az Argo CD ezt "Progressing"-nek látná, a korábbi hullámban pedig
+    # örökké várna rá (holtpont), ezért az állapota nem számít bele az alkalmazás
+    # egészségébe, és az utolsó hullámba kerül.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/ignore-healthcheck: "true"
     # A mentéseket az alkalmazás törlése se vigye magával.
     argocd.argoproj.io/sync-options: Delete=false
     helm.sh/resource-policy: keep
