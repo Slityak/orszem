@@ -60,3 +60,13 @@ def test_ops_server_reports_stalled_main_loop() -> None:
         assert _get(port, "/readyz") == 200
     finally:
         server.shutdown()
+
+
+def test_idle_worker_heartbeats_well_within_liveness_window() -> None:
+    """Regresszió: az RQ alap TTL-jével (420 s) a tétlen worker ~7 percig nem adott
+    életjelet, a liveness-ellenőrzés pedig beragadtnak látta."""
+    from orszem.core.config import Settings
+    from orszem.worker import WORKER_TTL_SECONDS
+
+    idle_heartbeat_interval = max(1, WORKER_TTL_SECONDS - 15)  # az RQ dequeue_timeout-ja
+    assert idle_heartbeat_interval * 2 <= Settings().heartbeat_max_age_seconds

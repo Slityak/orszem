@@ -15,7 +15,7 @@ JOB_TIMEOUT_SECONDS = 60
 
 @lru_cache
 def get_redis() -> Redis:
-    return Redis.from_url(get_settings().redis_url, socket_connect_timeout=3, socket_timeout=10)
+    return Redis.from_url(get_settings().redis_url, socket_connect_timeout=3, socket_timeout=60)
 
 
 def get_queue(name: str) -> Queue:

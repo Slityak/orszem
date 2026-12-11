@@ -11,6 +11,11 @@ from orszem.core.queue import QUEUE_NAMES, get_queue, get_redis
 
 log = get_logger(__name__)
 
+# Az RQ tétlenül `worker_ttl - 15` másodpercig blokkol a soron, és csak utána ad életjelet;
+# az alapérték (420 s) mellett a liveness probe tétlen workert beragadtnak látna és
+# újraindítaná. 30 s-os TTL-lel legalább 15 másodpercenként van életjel.
+WORKER_TTL_SECONDS = 30
+
 
 class OrszemWorker(SimpleWorker):
     """SimpleWorker: a feladat a worker folyamatában fut, nem forkolt gyerekben.
@@ -34,7 +39,11 @@ def main() -> None:
     configure_logging("worker", settings.log_level)
     heartbeat = Heartbeat(settings.heartbeat_max_age_seconds)
     start_ops_server(settings.ops_port, heartbeat)
-    worker = OrszemWorker([get_queue(name) for name in QUEUE_NAMES], connection=get_redis())
+    worker = OrszemWorker(
+        [get_queue(name) for name in QUEUE_NAMES],
+        connection=get_redis(),
+        worker_ttl=WORKER_TTL_SECONDS,
+    )
     worker.ops_heartbeat = heartbeat
     log.info("worker_started", queues=list(QUEUE_NAMES))
     worker.work(with_scheduler=False, logging_level=settings.log_level)
