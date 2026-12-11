@@ -1,0 +1,112 @@
+### clean-room futás: 2026-12-11T13:17:11Z
+### remote: https://github.com/Slityak/orszem.git
+### eszközök: Docker version 29.6.0, build fb59821; Docker Compose version v5.1.4; uv 0.13.13 (x86_64-unknown-linux-gnu)
+
+$ git clone https://github.com/Slityak/orszem.git && cd orszem
+HEAD: f7b134e docs: postmortem, AI usage log and evidence index
+
+$ cp .env.example .env
+(a portok átírva 28000/28081/28082-re, hogy ne ütközzenek a futó környezettel)
+
+$ make e2e
+docker compose up -d --build --wait
+ Image orszem:local Building 
+ Image orszem:local Building 
+ Image orszem:local Building 
+ Image orszem:local Building 
+ Image orszem:local Building 
+ Image orszem:local Building 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Image orszem:local Built 
+ Image orszem:local Built 
+ Image orszem:local Built 
+ Image orszem:local Built 
+ Image orszem:local Built 
+ Image orszem:local Built 
+ Network orszem-cleanroom_default Creating 
+ Network orszem-cleanroom_default Created 
+ Volume orszem-cleanroom_pgdata Creating 
+ Volume orszem-cleanroom_pgdata Created 
+ Container orszem-cleanroom-webhook-sink-1 Started 
+ Container orszem-cleanroom-demo-target-1 Started 
+ Container orszem-cleanroom-redis-1 Started 
+ Container orszem-cleanroom-postgres-1 Started 
+ Container orszem-cleanroom-postgres-1 Healthy 
+ Container orszem-cleanroom-migrate-1 Started 
+ Container orszem-cleanroom-postgres-1 Healthy 
+ Container orszem-cleanroom-redis-1 Healthy 
+ Container orszem-cleanroom-postgres-1 Healthy 
+ Container orszem-cleanroom-redis-1 Healthy 
+ Container orszem-cleanroom-postgres-1 Healthy 
+ Container orszem-cleanroom-redis-1 Healthy 
+ Container orszem-cleanroom-migrate-1 Exited 
+ Container orszem-cleanroom-migrate-1 Exited 
+ Container orszem-cleanroom-migrate-1 Exited 
+ Container orszem-cleanroom-scheduler-1 Started 
+ Container orszem-cleanroom-worker-1 Started 
+ Container orszem-cleanroom-api-1 Started 
+ Container orszem-cleanroom-webhook-sink-1 Healthy 
+ Container orszem-cleanroom-demo-target-1 Healthy 
+ Container orszem-cleanroom-postgres-1 Healthy 
+ Container orszem-cleanroom-migrate-1 Exited 
+ Container orszem-cleanroom-redis-1 Healthy 
+ Container orszem-cleanroom-worker-1 Healthy 
+ Container orszem-cleanroom-scheduler-1 Healthy 
+ Container orszem-cleanroom-api-1 Healthy 
+set -a; . ./.env; set +a; uv run pytest tests/e2e -v
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+   Building orszem @ file:///tmp/tmp.AiYkPqucmk/orszem
+      Built orszem @ file:///tmp/tmp.AiYkPqucmk/orszem
+Installed 62 packages in 115ms
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /tmp/tmp.AiYkPqucmk/orszem/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/tmp.AiYkPqucmk/orszem
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, platformdirs-4.14.10
+collecting ... collected 3 items
+
+tests/e2e/test_flows.py::test_flow_1_create_monitor_and_read_status PASSED [ 33%]
+tests/e2e/test_flows.py::test_flow_2_outage_opens_incident_and_recovery_resolves_it PASSED [ 66%]
+tests/e2e/test_flows.py::test_flow_3_failed_webhook_is_dead_lettered_and_can_be_redelivered PASSED [100%]
+
+============================== 3 passed in 17.75s ==============================
+
+### eredmény: SIKERES
