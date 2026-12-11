@@ -1,0 +1,102 @@
+# Helyi környezet: `docker compose up -d --build --wait`
+# A konfiguráció a .env fájlból jön (minta: .env.example).
+
+x-app: &app
+  image: orszem:local
+  build: .
+  env_file: .env
+  environment: &app-env
+    DATABASE_HOST: postgres
+    REDIS_URL: redis://redis:6379/0
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  <<: *app
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+
+# A slim image-ben nincs curl; a Python standard könyvtára elég a healthcheckhez.
+x-healthcheck: &healthcheck
+  interval: 3s
+  timeout: 3s
+  retries: 20
+  start_period: 5s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      <<: *healthcheck
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # A sor nem tartós adat: a DB az igazság forrása (ADR-0003), ezért nincs perzisztencia.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      <<: *healthcheck
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "alembic upgrade head && python -m orszem.cli ensure-bootstrap-key"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "orszem.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      <<: *healthcheck
+
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "orszem.scheduler"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/healthz', timeout=2)"]
+      <<: *healthcheck
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "orszem.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/healthz', timeout=2)"]
+      <<: *healthcheck
+
+  demo-target:
+    <<: *app
+    command: ["uvicorn", "orszem.demo.target:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    ports:
+      - "127.0.0.1:${TARGET_PORT:-8081}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      <<: *healthcheck
+
+  webhook-sink:
+    <<: *app
+    command: ["uvicorn", "orszem.demo.sink:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    ports:
+      - "127.0.0.1:${SINK_PORT:-8082}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      <<: *healthcheck
+
+volumes:
+  pgdata:
