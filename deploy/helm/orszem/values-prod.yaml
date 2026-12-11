@@ -1,7 +1,7 @@
 # prod: több replika, szigorúbb erőforrások. Az image.tag csak release-PR-rel (vagy
 # `make promote TAG=vX.Y.Z`) változik; a dev-ből előléptetett, már aláírt image-re mutat.
 image:
-  tag: v0.9.0
+  tag: v1.0.0
 
 api:
   replicas: 2
