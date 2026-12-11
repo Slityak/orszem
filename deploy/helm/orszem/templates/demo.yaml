@@ -1,0 +1,64 @@
+{{- if .Values.demo.enabled }}
+{{- range $name, $module := dict "demo-target" "orszem.demo.target:app" "webhook-sink" "orszem.demo.sink:app" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "orszem.name" $ }}-{{ $name }}
+  labels:
+    {{- include "orszem.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  selector:
+    {{- include "orszem.selector" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "orszem.name" $ }}-{{ $name }}
+  labels:
+    {{- include "orszem.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # Az állapotuk memóriában van (kapcsolható up/down, kapott webhookok), ezért 1 replika.
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "orszem.selector" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "orszem.selector" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "orszem.podSecurityContext" $ | nindent 8 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "orszem.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["uvicorn", {{ $module | quote }}, "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+          ports:
+            - name: http
+              containerPort: 8000
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          securityContext:
+            {{- include "orszem.containerSecurityContext" $ | nindent 12 }}
+          resources:
+            {{- toYaml $.Values.demo.resources | nindent 12 }}
+{{- end }}
+{{- end }}

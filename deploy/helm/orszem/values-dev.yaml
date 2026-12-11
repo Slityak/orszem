@@ -1,0 +1,18 @@
+# dev: kevés erőforrás, gyors intervallumok. Az image.tag-et a CI publish jobja írja át
+# minden zöld main-buildnél (GitOps: az Argo CD innen szinkronizál).
+image:
+  tag: main
+
+config:
+  logLevel: DEBUG
+  minIntervalSeconds: 1
+  schedulerTickSeconds: 0.5
+  webhookBackoffBaseSeconds: 0.5
+  webhookMaxAttempts: 4
+
+backup:
+  schedule: "0 * * * *"
+  retain: 6
+
+monitoring:
+  dashboard: true

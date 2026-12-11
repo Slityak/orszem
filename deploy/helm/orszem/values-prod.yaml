@@ -1,0 +1,26 @@
+# prod: több replika, szigorúbb erőforrások. Az image.tag csak release-PR-rel (vagy
+# `make promote TAG=vX.Y.Z`) változik; a dev-ből előléptetett, már aláírt image-re mutat.
+image:
+  tag: main
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 384Mi }
+
+worker:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 256Mi }
+
+postgres:
+  storage: 2Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+
+backup:
+  schedule: "0 3 * * *"
+  retain: 14

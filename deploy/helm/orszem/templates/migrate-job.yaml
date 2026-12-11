@@ -1,0 +1,59 @@
+# Sémamigráció és a bootstrap API-kulcs felvétele.
+#
+# Szándékosan NEM `helm.sh/hook: pre-install` (Argo CD-ben PreSync): a PostgreSQL ugyanebben
+# a chartban van, a pre-install/PreSync hook pedig a többi erőforrás ELŐTT fut, vagyis az
+# első telepítéskor még nem létező adatbázisra várna. Helyette:
+#  - Argo CD alatt Sync hook, sync-wave 0: a -1-es hullám (Postgres, Redis, ConfigMap)
+#    után, az alkalmazás-Deploymentek (1-es hullám) előtt fut;
+#  - a podok `wait-for-schema` initContainere a sorrendet bármilyen telepítési mód mellett
+#    kikényszeríti.
+# A Job neve az image-tagből képzett hash: sima Helm alatt így új verziónál új Job jön létre
+# (a Job spec nem módosítható).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "orszem.name" . }}-migrate-{{ .Values.image.tag | sha256sum | trunc 8 }}
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  backoffLimit: 10
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "orszem.selector" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "orszem.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "orszem.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "alembic upgrade head && python -m orszem.cli ensure-bootstrap-key"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "orszem.name" . }}-config
+          env:
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: DATABASE_PASSWORD
+            - name: BOOTSTRAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: BOOTSTRAP_API_KEY
+          securityContext:
+            {{- include "orszem.containerSecurityContext" . | nindent 12 }}
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 192Mi }

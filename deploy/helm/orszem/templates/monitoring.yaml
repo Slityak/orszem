@@ -1,0 +1,119 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "orszem.name" . }}
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "orszem.selector" . | nindent 6 }}
+      orszem.io/scrape: "true"
+  endpoints:
+    - port: http   # api
+      path: /metrics
+      interval: 15s
+    - port: ops    # scheduler, worker
+      path: /metrics
+      interval: 15s
+---
+# SLI-k és riasztások. Definíciók és indoklás: docs/slo.md
+# Minden kifejezés `by (namespace)`: a dev és a prod külön sorozat, külön riasztás.
+# Ha nincs forgalom, a hányados NaN, vagyis nincs se SLI-érték, se hamis riasztás.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "orszem.name" . }}
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: orszem.sli
+      interval: 30s
+      rules:
+        {{- range $window := list "5m" "30m" "1h" "6h" }}
+        - record: orszem:http_error_ratio:rate{{ $window }}
+          expr: |
+            sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics",status=~"5.."}[{{ $window }}]))
+            /
+            sum by (namespace) (rate(orszem_http_requests_total{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics"}[{{ $window }}]))
+        {{- end }}
+        {{- range $window := list "5m" "1h" }}
+        - record: orszem:http_latency_good_ratio:rate{{ $window }}
+          expr: |
+            sum by (namespace) (rate(orszem_http_request_duration_seconds_bucket{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics",le="0.3"}[{{ $window }}]))
+            /
+            sum by (namespace) (rate(orszem_http_request_duration_seconds_count{namespace="{{ $.Release.Namespace }}",route!~"/healthz|/readyz|/metrics"}[{{ $window }}]))
+        - record: orszem:check_fresh_ratio:rate{{ $window }}
+          expr: |
+            sum by (namespace) (rate(orszem_check_lag_seconds_bucket{namespace="{{ $.Release.Namespace }}",le="5.0"}[{{ $window }}]))
+            /
+            sum by (namespace) (rate(orszem_check_lag_seconds_count{namespace="{{ $.Release.Namespace }}"}[{{ $window }}]))
+        {{- end }}
+    - name: orszem.alerts
+      rules:
+        # Többablakos burn-rate riasztás (Google SRE Workbook, 5. fejezet). SLO: 99,5% →
+        # hibakeret 0,5%. 14,4× égés mellett a 28 napos keret ~2 nap alatt fogyna el.
+        # A hosszú ablak adja a szignifikanciát, a rövid azt, hogy a riasztás a hiba
+        # megszűnése után gyorsan elhallgat.
+        - alert: OrszemAvailabilityBurnRateFast
+          expr: |
+            orszem:http_error_ratio:rate5m{namespace="{{ .Release.Namespace }}"} > (14.4 * 0.005)
+            and
+            orszem:http_error_ratio:rate1h{namespace="{{ .Release.Namespace }}"} > (14.4 * 0.005)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Őrszem API ({{ "{{ $labels.namespace }}" }}): a hibakeret 14,4-szeres sebességgel fogy"
+            description: "5xx-arány (5 perc): {{ "{{ $value | humanizePercentage }}" }}. Runbook: docs/runbooks/rollback.md"
+        - alert: OrszemAvailabilityBurnRateSlow
+          expr: |
+            orszem:http_error_ratio:rate30m{namespace="{{ .Release.Namespace }}"} > (6 * 0.005)
+            and
+            orszem:http_error_ratio:rate6h{namespace="{{ .Release.Namespace }}"} > (6 * 0.005)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Őrszem API ({{ "{{ $labels.namespace }}" }}): a hibakeret 6-szoros sebességgel fogy"
+        - alert: OrszemCheckFreshnessBurnRate
+          expr: |
+            (1 - orszem:check_fresh_ratio:rate5m{namespace="{{ .Release.Namespace }}"}) > (14.4 * 0.01)
+            and
+            (1 - orszem:check_fresh_ratio:rate1h{namespace="{{ .Release.Namespace }}"}) > (14.4 * 0.01)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Őrszem ({{ "{{ $labels.namespace }}" }}): az ellenőrzések késnek (frissesség-SLO)"
+            description: "Jellemző ok: áll a worker vagy a scheduler, vagy nő a sor (orszem_queue_depth)."
+        - alert: OrszemWebhookDeadLettered
+          expr: sum by (namespace) (increase(orszem_webhook_deliveries_total{namespace="{{ .Release.Namespace }}",status="failed"}[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Őrszem ({{ "{{ $labels.namespace }}" }}): végleg sikertelen webhook-kézbesítés"
+            description: "Runbook: docs/runbooks/webhook-dlq.md"
+        - alert: OrszemQueueBacklog
+          expr: max by (namespace, queue) (orszem_queue_depth{namespace="{{ .Release.Namespace }}"}) > 100
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Őrszem ({{ "{{ $labels.namespace }}" }}): torlódik a(z) {{ "{{ $labels.queue }}" }} sor"
+{{- if .Values.monitoring.dashboard }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "orszem.name" . }}-dashboard
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  orszem.json: |-
+    {{- .Files.Get "dashboards/orszem.json" | nindent 4 }}
+{{- end }}
+{{- end }}

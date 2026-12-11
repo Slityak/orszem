@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "orszem.name" . }}-api
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+    orszem.io/scrape: "true"
+spec:
+  selector:
+    {{- include "orszem.selector" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "orszem.name" . }}-api
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: {{ .Values.api.replicas }}
+  revisionHistoryLimit: 5
+  # maxUnavailable: 0 → hibás új verzió esetén a régi podok végig kiszolgálnak; a rollout
+  # megáll, de kiesés nincs (ezt bizonyítja a rollback-gyakorlat).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  progressDeadlineSeconds: 120
+  selector:
+    matchLabels:
+      {{- include "orszem.selector" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "orszem.selector" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "orszem.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        {{- include "orszem.waitForSchema" . | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "orszem.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["uvicorn", "orszem.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - name: http
+              containerPort: 8000
+          {{- include "orszem.env" . | nindent 10 }}
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: {{ .Values.api.readinessPath }}, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          securityContext:
+            {{- include "orszem.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+{{- if gt (int .Values.api.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "orszem.name" . }}-api
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "orszem.selector" . | nindent 6 }}
+      app.kubernetes.io/component: api
+{{- end }}

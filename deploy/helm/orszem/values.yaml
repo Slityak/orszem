@@ -1,0 +1,76 @@
+# Alapértékek. Környezetenként a values-dev.yaml / values-prod.yaml írja felül.
+
+image:
+  repository: ghcr.io/slityak/orszem
+  tag: main
+  pullPolicy: IfNotPresent
+
+# A titkokat az OpenTofu hozza létre (ADR-0007); a chart csak hivatkozik rájuk, soha
+# nem generál és nem tárol titkot. Kulcsok: DATABASE_PASSWORD, BOOTSTRAP_API_KEY.
+existingSecret: orszem-secrets
+
+config:
+  logLevel: INFO
+  minIntervalSeconds: 10
+  schedulerTickSeconds: 1
+  webhookBackoffBaseSeconds: 2
+  webhookMaxAttempts: 5
+  # Üresen hagyva: ha a demo be van kapcsolva, a két demo-szolgáltatás kerül az allowlistre.
+  targetAllowlist: ""
+
+api:
+  replicas: 1
+  # A hibás release gyakorlat (docs/runbooks/rollback.md) ezt írja át egy nem létező útvonalra.
+  readinessPath: /readyz
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+scheduler:
+  resources:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { cpu: 250m, memory: 192Mi }
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+demo:
+  enabled: true
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+postgres:
+  image: postgres:16-alpine
+  database: orszem
+  user: orszem
+  storage: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+redis:
+  image: redis:7-alpine
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+backup:
+  enabled: true
+  schedule: "0 3 * * *"
+  retain: 7
+  storage: 1Gi
+
+monitoring:
+  enabled: true
+  # A dashboard uid-je clusterszinten egyedi, ezért csak egy környezet telepíti (a dev);
+  # a dashboardon a `namespace` változóval lehet a környezetek között váltani.
+  dashboard: false
+
+ingress:
+  enabled: false
+  className: nginx
+  host: orszem.localtest.me

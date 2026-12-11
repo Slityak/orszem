@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "orszem.name" . }}-scheduler
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: scheduler
+    orszem.io/scrape: "true"
+spec:
+  clusterIP: None
+  selector:
+    {{- include "orszem.selector" . | nindent 4 }}
+    app.kubernetes.io/component: scheduler
+  ports:
+    - name: ops
+      port: 9100
+      targetPort: ops
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "orszem.name" . }}-scheduler
+  labels:
+    {{- include "orszem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: scheduler
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  # Egy replika elég; a SKIP LOCKED miatt átmenetileg kettő sem ütemez duplán,
+  # ezért biztonságos a RollingUpdate.
+  selector:
+    matchLabels:
+      {{- include "orszem.selector" . | nindent 6 }}
+      app.kubernetes.io/component: scheduler
+  template:
+    metadata:
+      labels:
+        {{- include "orszem.selector" . | nindent 8 }}
+        app.kubernetes.io/component: scheduler
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "orszem.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        {{- include "orszem.waitForSchema" . | nindent 8 }}
+      containers:
+        - name: scheduler
+          image: {{ include "orszem.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "orszem.scheduler"]
+          ports:
+            - name: ops
+              containerPort: 9100
+          {{- include "orszem.env" . | nindent 10 }}
+          # A /healthz a fő ciklus szívverését nézi (core/ops_server.py): ha a ciklus
+          # beragad, a kubelet újraindítja a konténert.
+          livenessProbe:
+            httpGet: { path: /healthz, port: ops }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 5
+          securityContext:
+            {{- include "orszem.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.scheduler.resources | nindent 12 }}
