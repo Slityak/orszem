@@ -55,7 +55,10 @@ jobs:
             --certificate-identity "${{ github.server_url }}/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
 
-      - name: Verziócímke ugyanarra a digestre
+      # Nincs újraépítés: az imagetools a forrás image manifestjét változatlanul csomagolja
+      # egy OCI indexbe. A verziótag digestje ezért az indexé (más, mint a sha- tagé), de a
+      # benne hivatkozott image-manifest – a rétegek és a konfiguráció – bitre azonos.
+      - name: Verziócímke ugyanarra az image-re
         id: tag
         run: |
           docker buildx imagetools create -t "${{ steps.meta.outputs.image }}:${VERSION}" "${{ steps.meta.outputs.source }}"
@@ -109,7 +112,7 @@ jobs:
             A `values-prod.yaml` image-tagje `${{ github.ref_name }}` lesz.
 
             - Image: `${{ steps.meta.outputs.image }}:${{ github.ref_name }}`
-            - Digest: `${{ steps.tag.outputs.digest }}` (azonos a devben futó `sha-` image-dzsel)
+            - Digest: `${{ steps.tag.outputs.digest }}` (OCI index; a benne lévő image-manifest azonos a devben futó `sha-` image-dzsel)
             - A merge után az Argo CD szinkronizálja az `orszem-prod` környezetet.
             - Visszaállítás: a merge commit `git revert`-je (docs/runbooks/rollback.md).
 

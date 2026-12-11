@@ -11,7 +11,11 @@ kubectl version 2>/dev/null | head -n 3
 
 step "Argo CD alkalmazások"
 kubectl -n argocd get applications.argoproj.io \
-  -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision,IMAGE_TAG:.status.summary.images[0]'
+  -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
+echo; echo "a ténylegesen futó image (az api Deployment podsablonjából):"
+for ns in orszem-dev orszem-prod; do
+  printf '  %-12s %s\n' "$ns" "$(kubectl -n "$ns" get deploy orszem-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}')"
+done
 for app in orszem-dev orszem-prod; do
   echo; echo "history – $app (id, időpont, Git-revízió):"
   kubectl -n argocd get applications.argoproj.io "$app" \
@@ -48,6 +52,16 @@ curl -fsS "$PROM/api/v1/rules?type=alert" \
   | python3 -c 'import json,sys; [print("  %-34s %s" % (r["name"], r["state"])) for g in json.load(sys.stdin)["data"]["groups"] if g["name"]=="orszem.alerts" for r in g["rules"]]' | sort -u
 
 step "Egy API-napló minta (JSON, request_id-val)"
-kubectl -n orszem-dev logs deploy/orszem-api --tail=200 | grep '"http_request"' | tail -n 2
+# Egy hitelesítés nélküli kérés (401), hogy frissen indult podnál is legyen kérésnapló.
+kubectl -n orszem-dev exec deploy/orszem-api -c api -- python -c \
+  'import urllib.request, urllib.error
+try: urllib.request.urlopen("http://127.0.0.1:8000/monitors")
+except urllib.error.HTTPError as e: print("válasz:", e.code)'
+kubectl -n orszem-dev logs deploy/orszem-api -c api --tail=200 | grep '"http_request"' | tail -n 2
 step "Egy worker-napló minta (job_id, monitor_id)"
-kubectl -n orszem-dev logs deploy/orszem-worker --tail=200 | grep '"check_completed"' | tail -n 2 || true
+# Ideiglenes monitor, hogy a workernek biztosan legyen friss ellenőrzése a naplóban.
+load_api_key; forward_app
+evidence_monitor="$(create_monitor "evidence-$(date +%s)")"
+sleep 5
+api DELETE "/monitors/$evidence_monitor"
+kubectl -n orszem-dev logs deploy/orszem-worker -c worker --tail=200 | grep '"check_completed"' | tail -n 2 || true

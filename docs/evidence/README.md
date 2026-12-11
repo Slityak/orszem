@@ -12,6 +12,7 @@ a `scripts/` mappa szkriptjei állították elő (a fejléc megadja, melyik), a 
 | Az image aláírt, SBOM-tanúsítvánnyal | [cosign-verify.txt](cosign-verify.txt) | `cosign verify` és `verify-attestation` sikeres; SBOM: 147 csomag |
 | A Trivy-kapu valódi hibát fogott | [trivy-before-base-upgrade.txt](trivy-before-base-upgrade.txt) | 16 csomagban javítható HIGH/CRITICAL az alap-image-ben → javítva a Dockerfile-ban |
 | Az Ansible idempotens | [ansible-idempotency.txt](ansible-idempotency.txt) | 2. futás: `changed=0`, `failed=0` |
+| Kiadás és előléptetés prodba | [release-v1.0.0.txt](release-v1.0.0.txt) | a `v1.0.0` ugyanazt az image-manifestet tartalmazza, ami a devben futott; aláírva; a prod `Synced/Healthy` a `v1.0.0`-n |
 | A cluster állapota (Argo, podok, monitoring) | [cluster-state.txt](cluster-state.txt) | dev és prod `Synced/Healthy`; scrape-célok `up`; szabályok betöltve |
 | Terheléses teszt – prod | [k6-summary-prod.txt](k6-summary-prod.txt), [.json](k6-summary-prod.json) | 130 kérés/s, hiba 0%, p95 150 ms → **küszöbök teljesülnek** |
 | Terheléses teszt – dev | [k6-summary-dev.txt](k6-summary-dev.txt), [.json](k6-summary-dev.json) | 25 kérés/s, hiba 0%, p95 1080 ms → **latencia-küszöb sérül** (lásd lent) |

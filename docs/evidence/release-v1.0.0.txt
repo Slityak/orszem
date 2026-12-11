@@ -1,0 +1,47 @@
+### Kiadás és előléptetés: v1.0.0 (2026-12-11T13:49:07Z)
+### Kézzel összegyűjtött kimenetek (gh, cosign, kubectl); a folyamatot a .github/workflows/release.yml végzi.
+
+$ git tag v1.0.0 && git push origin v1.0.0
+a tag commitja: b518c37 docs(ai-usage): record how the release tag trigger was verified
+a devben futó, előléptetett image a tag commitján: tag: sha-17e2117
+
+$ gh run list --workflow release.yml
+  futás 48793300284  tag=v1.0.0  eredmény=success  kísérlet=2  2026-12-11T13:34:07Z
+  futás 48791306277  tag=v0.9.0  eredmény=success  kísérlet=1  2026-12-11T13:22:02Z
+  megjegyzés: a v1.0.0 futás első kísérlete a Sigstore átmeneti hibáján bukott el
+  (rekor.sigstore.dev: status 500, 4 próbálkozás után); az újrafuttatás sikeres volt.
+
+$ gh release view v1.0.0
+  Őrszem v1.0.0  (v1.0.0, 2026-12-11T13:41:58Z)
+  csatolmány: orszem-v1.0.0.spdx.json  2953577 bájt
+
+$ docker buildx imagetools inspect --raw   (ugyanaz az image megy prodba, ami a devben futott)
+  sha-17e2117  image-manifest  sha256:db53e5361259409d834c2e202fb052059564e155530f533c317c246b396ed877
+  v1.0.0       OCI index       sha256:e1c63e15580f78b1838eed80089fe2449fe828b445efc1d7ba82e2def630967e
+                 └─ linux/amd64 image-manifest  sha256:db53e5361259409d834c2e202fb052059564e155530f533c317c246b396ed877
+  A verziótag egy index, amely változatlanul a forrás image-manifestre hivatkozik: a rétegek
+  és a konfiguráció azonosak, újraépítés nem történt. A tag digestje viszont az indexé, ezért
+  a release workflow azt külön aláírja.
+
+$ cosign verify ghcr.io/slityak/orszem:v1.0.0 --certificate-identity-regexp … --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  
+  Verification for ghcr.io/slityak/orszem:v1.0.0 --
+  The following checks were performed on each of these signatures:
+    - The cosign claims were validated
+    - Existence of the claims in the transparency log was verified offline
+    - The code-signing certificate was verified using trusted certificate authority certificates
+
+$ gh pr list --state merged   (előléptető PR-ek: az emberi jóváhagyási pont)
+  #2  Release v1.0.0: előléptetés prodba  beolvasztva: 2026-12-11T13:42:24Z
+  #1  Release v0.9.0: előléptetés prodba  beolvasztva: 2026-12-11T13:23:15Z
+
+$ kubectl -n argocd get application orszem-prod; kubectl -n orszem-prod get deploy
+NAME          SYNC     HEALTH    REVISION
+orszem-prod   Synced   Healthy   6707a273737eda76abac572eb3164b3e07fad436
+DEPLOYMENT            READY   IMAGE
+orszem-api            2       ghcr.io/slityak/orszem:v1.0.0
+orszem-demo-target    1       ghcr.io/slityak/orszem:v1.0.0
+orszem-redis          1       redis:7-alpine
+orszem-scheduler      1       ghcr.io/slityak/orszem:v1.0.0
+orszem-webhook-sink   1       ghcr.io/slityak/orszem:v1.0.0
+orszem-worker         2       ghcr.io/slityak/orszem:v1.0.0
