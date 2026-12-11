@@ -1,0 +1,41 @@
+[2026-12-11T12:50:05Z] szkript: drill-restore.sh, környezet: orszem-dev
+
+=== 0. Kiinduló adatok: 3 monitor, amit a mentés tartalmazni fog ===
+[2026-12-11T12:50:07Z] monitorok az API szerint: 3; a DB-ben: 3
+
+=== 1. Mentés (a CronJobból indított Job – ugyanaz a kód, mint az ütemezett mentés) ===
+job.batch/backup-drill-1796993406 created
+job.batch/backup-drill-1796993406 condition met
+backup ok: /backup/orszem-20261211T125012Z.dump (12939 bytes)
+/backup/orszem-20261211T125012Z.dump
+[2026-12-11T12:50:16Z] mentés: orszem-20261211T125012Z.dump
+
+=== 2. A mentés UTÁN keletkező adat (ez fog elveszni: RPO) ===
+[2026-12-11T12:50:21Z] monitorok az adatvesztés előtt: 4
+['restore-1796993406-after-backup', 'restore-1796993406-in-backup-1', 'restore-1796993406-in-backup-2', 'restore-1796993406-in-backup-3']
+
+=== 3. Adatvesztés: DROP TABLE monitors CASCADE ===
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to constraint check_results_monitor_id_fkey on table check_results
+drop cascades to constraint incidents_monitor_id_fkey on table incidents
+DROP TABLE
+[2026-12-11T12:50:21Z] RPO ennél az esetnél (az utolsó mentés óta eltelt idő): 5.7 s
+[2026-12-11T12:50:21Z] API-válasz adatvesztés után: HTTP 500 (elvárt: 500)
+[2026-12-11T12:50:21Z] readyz: HTTP 200 (a DB él, csak a tábla hiányzik – ezt a readiness nem látja)
+
+=== 4. Visszaállítás a runbook szerint (pg_restore Job a mentés-PVC-ről) ===
+job.batch/orszem-restore created
+job.batch/orszem-restore condition met
+-rw-r--r--    1 postgres postgres     12939 Dec 11 12:50 orszem-20261211T125012Z.dump
+restore ok: orszem-20261211T125012Z.dump
+
+=== 5. Ellenőrzés az API-n keresztül ===
+[2026-12-11T12:50:27Z] monitorok visszaállítás után: 3 (adatvesztés előtt: 4)
+['restore-1796993406-in-backup-1', 'restore-1796993406-in-backup-2', 'restore-1796993406-in-backup-3']
+[2026-12-11T12:50:27Z] RTO (adatvesztéstől a helyes API-válaszig): 5.8 s
+[2026-12-11T12:50:27Z] elveszett sorok: 1 (a mentés után létrehozott monitor – elvárt: 1)
+[2026-12-11T12:50:27Z] idegen kulcsok a monitors táblára visszaállítás után: 2  (elvárt: 2)
+[2026-12-11T12:50:33Z] az ellenőrzések újra futnak: utolsó check_results sor kora 0.3 s
+
+=== 6. Takarítás ===
+[2026-12-11T12:50:33Z] gyakorlat vége

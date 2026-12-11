@@ -1,0 +1,32 @@
+[2026-12-11T12:48:27Z] szkript: drill-worker.sh, környezet: orszem-dev
+
+=== 0. Kiinduló állapot ===
+NAME                            READY   STATUS    RESTARTS   AGE
+orszem-worker-bdb9895f6-xj2j9   1/1     Running   0          96s
+[2026-12-11T12:49:00Z] ellenőrzések száma: 32; utolsó ellenőrzés kora: 0.3 s; check-lag p95: 0.09771428571428571 s
+
+=== 1. Hiba előidézése: minden worker pod törlése (--grace-period=0) ===
+pod "orszem-worker-bdb9895f6-xj2j9" force deleted from orszem-dev namespace
+
+=== 2. Megfigyelés: az utolsó ellenőrzés kora 2 másodpercenként ===
+  t+  0.6s  utolsó ellenőrzés kora:   0.6s  kész worker: 0
+  t+  2.9s  utolsó ellenőrzés kora:   2.9s  kész worker: 0
+  t+  5.1s  utolsó ellenőrzés kora:   5.2s  kész worker: 0
+  t+  7.4s  utolsó ellenőrzés kora:   7.5s  kész worker: 0
+  t+  9.8s  utolsó ellenőrzés kora:   9.8s  kész worker: 0
+  t+ 12.0s  utolsó ellenőrzés kora:  12.1s  kész worker: 0
+  t+ 14.2s  utolsó ellenőrzés kora:  14.3s  kész worker: 0
+  t+ 16.5s  utolsó ellenőrzés kora:   0.1s  kész worker: 0
+  t+ 18.8s  utolsó ellenőrzés kora:   0.4s  kész worker: 1
+
+=== 3. Eredmény ===
+NAME                            READY   STATUS    RESTARTS   AGE
+orszem-worker-bdb9895f6-hdtjn   1/1     Running   0          19s
+[2026-12-11T12:49:20Z] leghosszabb kimaradás az ellenőrzésekben: 14.3 s (az intervallum 1 s)
+[2026-12-11T12:49:20Z] helyreállás a pod törlésétől: 18.9 s
+[2026-12-11T12:49:20Z] ellenőrzések száma előtte/utána: 32 → 50 (a futás folytatódott, adat nem veszett el)
+[2026-12-11T12:50:05Z] check-lag p95 a kiesés után (1 perces ablak): 15.501732594367228 s
+[2026-12-11T12:50:05Z] frissesség-SLI az elmúlt 5 percben (lag < 5 s arány): 0.9557828383172952  (SLO: ≥ 0.99)
+
+=== 4. Takarítás ===
+[2026-12-11T12:50:05Z] monitor törölve; gyakorlat vége

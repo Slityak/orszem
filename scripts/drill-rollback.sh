@@ -35,7 +35,7 @@ kubectl -n "$NS" get rs -l app.kubernetes.io/component=api
 
 step "1. Hibás release: a readiness probe nem létező útvonalra mutat (Git-commit + push)"
 printf '\napi:\n  readinessPath: /does-not-exist   # DRILL: szándékosan hibás release\n' >> deploy/helm/orszem/values-dev.yaml
-git commit -qam "drill(dev): release with a broken readiness probe"
+git commit -qam "drill(dev): release with a broken readiness probe [skip ci]"
 bad="$(git rev-parse HEAD)"
 git push -q origin HEAD:main
 t_bad="$(epoch)"

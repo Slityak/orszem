@@ -1,0 +1,37 @@
+[2026-12-11T12:47:43Z] szkript: drill-webhook.sh, környezet: orszem-dev
+
+=== 0. Kiinduló állapot ===
+[2026-12-11T12:47:45Z] monitor: 33914440-4ef8-4386-ba3a-6546eb540fc4
+[2026-12-11T12:47:46Z] a monitor állapota: up
+[2026-12-11T12:47:46Z] metrika előtte: succeeded=0 retry=0 failed=0
+
+=== 1. Hiba előidézése: a fogadó minden kérésre 500-at ad, a figyelt cél leáll ===
+{"fail":true}
+{"up":false}
+[2026-12-11T12:47:48Z] incidens megnyílt; a kézbesítés újrapróbálkozik (exponenciális visszalépés)
+
+=== 2. Észlelés: a kézbesítés failed (dead letter) állapotba kerül ===
+[
+  {
+    "id": "1a548ef1-510c-498c-b6b0-eddf9f293cb0",
+    "event": "incident.opened",
+    "status": "failed",
+    "attempts": 4,
+    "last_error": "HTTP 500"
+  }
+]
+[2026-12-11T12:47:58Z] a fogadóhoz megérkezett események száma erre a monitorra: 0 (elvárt: 0)
+[2026-12-11T12:47:58Z] dead letterig eltelt idő: 11.6 s
+
+=== 3. Helyreállítás: a fogadó megjavul, a kézbesítést kézzel újraküldjük ===
+{"fail":false}
+{'id': '1a548ef1-510c-498c-b6b0-eddf9f293cb0', 'status': 'pending', 'attempts': 0}
+[2026-12-11T12:47:59Z] újraküldés → succeeded: 1.1 s
+[2026-12-11T12:47:59Z] a fogadóhoz megérkezett: ['incident.opened']
+[2026-12-11T12:47:59Z] ismételt retry (elvárt: 409): HTTP 409
+
+=== 4. Metrikák utána (15 s scrape-intervallum után) ===
+[2026-12-11T12:48:19Z] metrika utána: succeeded=1 retry=3 failed=1
+
+=== 5. Takarítás ===
+[2026-12-11T12:48:19Z] monitor törölve; gyakorlat vége
