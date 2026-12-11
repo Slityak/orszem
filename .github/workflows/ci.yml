@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
     tags-ignore: ["**"]
+    # Csak dokumentációt érintő push nem épít új image-et és nem telepít a devbe.
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
 
 # Alapból csak olvasás; ahol több kell, azt a job külön kéri.

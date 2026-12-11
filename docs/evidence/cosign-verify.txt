@@ -1,0 +1,20 @@
+$ cosign verify ghcr.io/slityak/orszem:sha-ac370f0 \
+    --certificate-identity-regexp '^https://github.com/Slityak/orszem/\.github/workflows/(ci|release)\.yml@refs/(heads/main|tags/v.*)$' \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+Verification for ghcr.io/slityak/orszem:sha-ac370f0 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+aláírások száma: 1
+aláírt digest: sha256:7157e4499665b98152cf9d9a569080dad9662f786ceb5f6a9931b0b20dd7037f
+
+$ cosign verify-attestation --type spdxjson (SBOM-tanúsítvány)
+Verification for ghcr.io/slityak/orszem:sha-ac370f0 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+predicateType: https://spdx.dev/Document
+SBOM csomagok száma: 147
