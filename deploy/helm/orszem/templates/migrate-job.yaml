@@ -23,6 +23,8 @@ metadata:
 spec:
   backoffLimit: 10
   activeDeadlineSeconds: 600
+  # A lefutott Job egy óráig megmarad (naplók), utána magától törlődik.
+  ttlSecondsAfterFinished: 3600
   template:
     metadata:
       labels:
