@@ -1,0 +1,171 @@
+### környezet: Ubuntu 24.04.5 LTS, ansible [core 2.16.3]
+
+### 1. futás: ansible-playbook site.yml -e docker_manage_service=false
+
+PLAY [Fejlesztői gép előkészítése] *********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Csak támogatott rendszeren futunk] ***************************************
+ok: [localhost] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [docker : Előfeltétel-csomagok] *******************************************
+changed: [localhost]
+
+TASK [docker : Kulcstartó könyvtár] ********************************************
+ok: [localhost]
+
+TASK [docker : A Docker apt-tároló aláírókulcsa] *******************************
+changed: [localhost]
+
+TASK [docker : A Docker apt-tároló] ********************************************
+changed: [localhost]
+
+TASK [docker : Docker Engine és pluginek] **************************************
+changed: [localhost]
+
+TASK [docker : A Docker szolgáltatás fut és induláskor elindul] ****************
+skipping: [localhost]
+
+TASK [docker : A felhasználó a docker csoport tagja] ***************************
+changed: [localhost]
+
+TASK [k8s_tools : kind] ********************************************************
+changed: [localhost]
+
+TASK [k8s_tools : kubectl] *****************************************************
+changed: [localhost]
+
+TASK [k8s_tools : helm – telepített verzió lekérdezése] ************************
+ok: [localhost]
+
+TASK [k8s_tools : helm – archívum (ellenőrzőösszeggel)] ************************
+changed: [localhost]
+
+TASK [k8s_tools : helm – bináris kicsomagolása] ********************************
+changed: [localhost]
+
+TASK [k8s_tools : helm – ideiglenes archívum törlése] **************************
+changed: [localhost]
+
+TASK [dev_tools : Telepített verziók lekérdezése] ******************************
+ok: [localhost] => (item=tofu)
+ok: [localhost] => (item=k6)
+ok: [localhost] => (item=uv)
+
+TASK [dev_tools : Eszközleírások] **********************************************
+ok: [localhost]
+
+TASK [dev_tools : Archívum letöltése (ellenőrzőösszeggel)] *********************
+changed: [localhost] => (item=tofu)
+changed: [localhost] => (item=k6)
+changed: [localhost] => (item=uv)
+
+TASK [dev_tools : Bináris kicsomagolása] ***************************************
+changed: [localhost] => (item=tofu)
+changed: [localhost] => (item=k6)
+changed: [localhost] => (item=uv)
+
+TASK [dev_tools : Ideiglenes archívumok törlése] *******************************
+changed: [localhost] => (item=tofu)
+changed: [localhost] => (item=k6)
+changed: [localhost] => (item=uv)
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=19   changed=13   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+
+### 2. futás: ansible-playbook site.yml -e docker_manage_service=false
+
+PLAY [Fejlesztői gép előkészítése] *********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Csak támogatott rendszeren futunk] ***************************************
+ok: [localhost] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [docker : Előfeltétel-csomagok] *******************************************
+ok: [localhost]
+
+TASK [docker : Kulcstartó könyvtár] ********************************************
+ok: [localhost]
+
+TASK [docker : A Docker apt-tároló aláírókulcsa] *******************************
+ok: [localhost]
+
+TASK [docker : A Docker apt-tároló] ********************************************
+ok: [localhost]
+
+TASK [docker : Docker Engine és pluginek] **************************************
+ok: [localhost]
+
+TASK [docker : A Docker szolgáltatás fut és induláskor elindul] ****************
+skipping: [localhost]
+
+TASK [docker : A felhasználó a docker csoport tagja] ***************************
+ok: [localhost]
+
+TASK [k8s_tools : kind] ********************************************************
+ok: [localhost]
+
+TASK [k8s_tools : kubectl] *****************************************************
+ok: [localhost]
+
+TASK [k8s_tools : helm – telepített verzió lekérdezése] ************************
+ok: [localhost]
+
+TASK [k8s_tools : helm – archívum (ellenőrzőösszeggel)] ************************
+skipping: [localhost]
+
+TASK [k8s_tools : helm – bináris kicsomagolása] ********************************
+skipping: [localhost]
+
+TASK [k8s_tools : helm – ideiglenes archívum törlése] **************************
+skipping: [localhost]
+
+TASK [dev_tools : Telepített verziók lekérdezése] ******************************
+ok: [localhost] => (item=tofu)
+ok: [localhost] => (item=k6)
+ok: [localhost] => (item=uv)
+
+TASK [dev_tools : Eszközleírások] **********************************************
+ok: [localhost]
+
+TASK [dev_tools : Archívum letöltése (ellenőrzőösszeggel)] *********************
+skipping: [localhost] => (item=tofu) 
+skipping: [localhost] => (item=k6) 
+skipping: [localhost] => (item=uv) 
+skipping: [localhost]
+
+TASK [dev_tools : Bináris kicsomagolása] ***************************************
+skipping: [localhost] => (item=tofu) 
+skipping: [localhost] => (item=k6) 
+skipping: [localhost] => (item=uv) 
+skipping: [localhost]
+
+TASK [dev_tools : Ideiglenes archívumok törlése] *******************************
+ok: [localhost] => (item=tofu)
+ok: [localhost] => (item=k6)
+ok: [localhost] => (item=uv)
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=14   changed=0    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+
+
+### telepített verziók
+Docker version 29.10.2, build 57d3ebd
+Docker Compose version v5.8.1
+kind v0.31.0 go1.25.5 linux/amd64
+Client Version: v1.35.0
+v3.19.4+g7cfb6e4
+OpenTofu v1.11.2
+k6 v1.5.0 (commit/7961cefa12, go1.25.5, linux/amd64)
+uv 0.13.13 (x86_64-unknown-linux-gnu)

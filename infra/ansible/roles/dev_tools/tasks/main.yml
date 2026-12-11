@@ -1,0 +1,72 @@
+# OpenTofu, k6, uv: tar.gz kiadások, a kiadás SHA256SUMS fájljával ellenőrizve.
+# Mindegyiknél előbb megnézzük a telepített verziót, és csak eltérés esetén töltünk le –
+# ettől lesz a második futás changed=0.
+
+- name: Telepített verziók lekérdezése
+  ansible.builtin.command: "{{ install_dir }}/{{ item.bin }} {{ item.args }}"
+  register: installed
+  changed_when: false
+  failed_when: false
+  loop:
+    - { bin: tofu, args: "version" }
+    - { bin: k6, args: "version" }
+    - { bin: uv, args: "--version" }
+  loop_control:
+    label: "{{ item.bin }}"
+
+- name: Eszközleírások
+  ansible.builtin.set_fact:
+    dev_tools:
+      - name: tofu
+        want: "OpenTofu v{{ opentofu_version }}"
+        have: "{{ installed.results[0].stdout | default('') }}"
+        url: "https://github.com/opentofu/opentofu/releases/download/v{{ opentofu_version }}/tofu_{{ opentofu_version }}_linux_{{ arch }}.tar.gz"
+        sums: "https://github.com/opentofu/opentofu/releases/download/v{{ opentofu_version }}/tofu_{{ opentofu_version }}_SHA256SUMS"
+        member: tofu
+        strip: 0
+      - name: k6
+        want: "k6 {{ k6_version }}"
+        have: "{{ installed.results[1].stdout | default('') }}"
+        url: "https://github.com/grafana/k6/releases/download/{{ k6_version }}/k6-{{ k6_version }}-linux-{{ arch }}.tar.gz"
+        sums: "https://github.com/grafana/k6/releases/download/{{ k6_version }}/k6-{{ k6_version }}-checksums.txt"
+        member: "k6-{{ k6_version }}-linux-{{ arch }}/k6"
+        strip: 1
+      - name: uv
+        want: "uv {{ uv_version }}"
+        have: "{{ installed.results[2].stdout | default('') }}"
+        url: "https://github.com/astral-sh/uv/releases/download/{{ uv_version }}/uv-x86_64-unknown-linux-gnu.tar.gz"
+        sums: "https://github.com/astral-sh/uv/releases/download/{{ uv_version }}/uv-x86_64-unknown-linux-gnu.tar.gz.sha256"
+        member: uv-x86_64-unknown-linux-gnu/uv
+        strip: 1
+
+- name: Archívum letöltése (ellenőrzőösszeggel)
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    checksum: "sha256:{{ item.sums }}"
+    dest: "/tmp/{{ item.name }}.tar.gz"
+    mode: "0644"
+  loop: "{{ dev_tools }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.want not in item.have
+
+- name: Bináris kicsomagolása
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ item.name }}.tar.gz"
+    dest: "{{ install_dir }}"
+    remote_src: true
+    include: ["{{ item.member }}"]
+    extra_opts: ["--strip-components={{ item.strip }}"]
+    mode: "0755"
+  loop: "{{ dev_tools }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.want not in item.have
+
+- name: Ideiglenes archívumok törlése
+  ansible.builtin.file:
+    path: "/tmp/{{ item.name }}.tar.gz"
+    state: absent
+  loop: "{{ dev_tools }}"
+  loop_control:
+    label: "{{ item.name }}"

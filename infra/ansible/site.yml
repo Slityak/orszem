@@ -1,0 +1,18 @@
+# Egy tiszta Ubuntu 22.04/24.04 gép előkészítése az Őrszem futtatásához.
+#   cd infra/ansible && ansible-playbook site.yml --ask-become-pass
+# A második futásnak changed=0-t kell adnia (docs/evidence/ansible-idempotency.txt).
+- name: Fejlesztői gép előkészítése
+  hosts: devhost
+  become: true
+  pre_tasks:
+    - name: Csak támogatott rendszeren futunk
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Ubuntu"
+          - ansible_facts.distribution_version in ["22.04", "24.04"]
+          - ansible_facts.architecture == "x86_64"
+        fail_msg: "A playbook Ubuntu 22.04/24.04 (x86_64) rendszerre készült."
+  roles:
+    - docker
+    - k8s_tools
+    - dev_tools

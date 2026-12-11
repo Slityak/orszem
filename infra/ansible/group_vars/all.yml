@@ -1,0 +1,17 @@
+# Minden eszköz pinnelt verzió; a letöltéseket SHA-256 ellenőrzőösszeg védi.
+# Az összegek forrása az adott kiadás hivatalos checksum-fájlja (lásd a role-ok kommentjeit).
+install_dir: /usr/local/bin
+arch: amd64
+
+kind_version: "v0.31.0"
+kubectl_version: "v1.35.0"
+helm_version: "v3.19.4"
+opentofu_version: "1.11.2"
+k6_version: "v1.5.0"
+uv_version: "0.13.13"
+
+# A docker csoportba kerülő felhasználó (alapból az, aki a playbookot futtatja).
+docker_user: "{{ lookup('env', 'SUDO_USER') | default(lookup('env', 'USER'), true) }}"
+
+# A playbook konténeres tesztjéhez kapcsolható ki (ott nincs systemd).
+docker_manage_service: true

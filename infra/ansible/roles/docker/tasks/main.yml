@@ -1,0 +1,54 @@
+# Docker Engine a Docker hivatalos apt-tárolójából (az Ubuntu docker.io csomagja régebbi,
+# és nincs benne a compose plugin).
+- name: Előfeltétel-csomagok
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, make, git]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Kulcstartó könyvtár
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: A Docker apt-tároló aláírókulcsa
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+
+- name: A Docker apt-tároló
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ arch }} signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/ubuntu {{ ansible_facts.distribution_release }} stable
+    filename: docker
+    state: present
+
+- name: Docker Engine és pluginek
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: A Docker szolgáltatás fut és induláskor elindul
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  # Konténerben (scripts/ansible-test.sh) nincs init rendszer, ott ez az egy lépés kimarad.
+  when: docker_manage_service | bool
+
+- name: A felhasználó a docker csoport tagja
+  ansible.builtin.user:
+    name: "{{ docker_user }}"
+    groups: docker
+    append: true

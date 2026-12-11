@@ -1,0 +1,47 @@
+# kind, kubectl, helm: pinnelt verzió, a kiadás saját checksum-fájljával ellenőrizve.
+# A get_url `checksum: sha256:<URL>` formája letölti az összeget és ellenőrzi a fájlt;
+# ha a cél már létezik és az összeg egyezik, nem történik változás (idempotens).
+
+- name: kind
+  ansible.builtin.get_url:
+    url: "https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-{{ arch }}"
+    checksum: "sha256:https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-{{ arch }}.sha256sum"
+    dest: "{{ install_dir }}/kind"
+    mode: "0755"
+
+- name: kubectl
+  ansible.builtin.get_url:
+    url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/{{ arch }}/kubectl"
+    checksum: "sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/{{ arch }}/kubectl.sha256"
+    dest: "{{ install_dir }}/kubectl"
+    mode: "0755"
+
+- name: helm – telepített verzió lekérdezése
+  ansible.builtin.command: "{{ install_dir }}/helm version --template {% raw %}'{{.Version}}'{% endraw %}"
+  register: helm_installed
+  changed_when: false
+  failed_when: false
+
+- name: helm – letöltés és kicsomagolás (csak ha a verzió eltér)
+  when: helm_installed.stdout | default('') != helm_version
+  block:
+    - name: helm – archívum (ellenőrzőösszeggel)
+      ansible.builtin.get_url:
+        url: "https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz"
+        checksum: "sha256:https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz.sha256sum"
+        dest: "/tmp/helm-{{ helm_version }}.tar.gz"
+        mode: "0644"
+
+    - name: helm – bináris kicsomagolása
+      ansible.builtin.unarchive:
+        src: "/tmp/helm-{{ helm_version }}.tar.gz"
+        dest: "{{ install_dir }}"
+        remote_src: true
+        include: ["linux-{{ arch }}/helm"]
+        extra_opts: ["--strip-components=1"]
+        mode: "0755"
+
+    - name: helm – ideiglenes archívum törlése
+      ansible.builtin.file:
+        path: "/tmp/helm-{{ helm_version }}.tar.gz"
+        state: absent
