@@ -1,0 +1,34 @@
+# titkok és helyi konfiguráció
+.env
+.env.*
+!.env.example
+kubeconfig
+*.kubeconfig
+*.pem
+*.key
+
+# OpenTofu / Terraform állapot (titkokat tartalmaz – ADR-0007)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!example.tfvars
+crash.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+*.egg-info/
+
+# helyi eszközök és átmeneti fájlok
+.tools
+.local/
+*.log
