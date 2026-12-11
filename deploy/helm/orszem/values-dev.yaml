@@ -1,7 +1,7 @@
 # dev: kevés erőforrás, gyors intervallumok. Az image.tag-et a CI publish jobja írja át
 # minden zöld main-buildnél (GitOps: az Argo CD innen szinkronizál).
 image:
-  tag: sha-ac370f0
+  tag: sha-5c3e6ef
 
 config:
   logLevel: DEBUG
