@@ -16,6 +16,3 @@ backup:
 
 monitoring:
   dashboard: true
-
-api:
-  readinessPath: /does-not-exist   # DRILL: szándékosan hibás release
